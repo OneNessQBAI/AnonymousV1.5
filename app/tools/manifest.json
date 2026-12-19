@@ -1,0 +1,2295 @@
+{
+  "version": "1.5.0",
+  "count": 284,
+  "categories": {
+    "Cloud": 11,
+    "Credentials": 13,
+    "Exploitation": 24,
+    "Forensics": 19,
+    "Fuzzing": 8,
+    "Network": 19,
+    "OSINT": 10,
+    "PostExploit": 7,
+    "Recon": 19,
+    "Reverse": 17,
+    "Scanning": 19,
+    "Utilities": 49,
+    "Web": 42,
+    "Web3": 9,
+    "Wireless": 18
+  },
+  "tools": [
+    {
+      "category": "Recon",
+      "name": "amass",
+      "binary": "amass",
+      "package": "amass",
+      "description": "Active subdomain enumeration using DNS and API sources",
+      "example": "amass enum -d example.com -o out.txt"
+    },
+    {
+      "category": "Recon",
+      "name": "subfinder",
+      "binary": "subfinder",
+      "package": "subfinder",
+      "description": "Passive subdomain discovery across many sources",
+      "example": "subfinder -d example.com -silent"
+    },
+    {
+      "category": "Recon",
+      "name": "assetfinder",
+      "binary": "assetfinder",
+      "package": "assetfinder",
+      "description": "Passive subdomain discovery from threat intel feeds",
+      "example": "assetfinder --subs-only example.com"
+    },
+    {
+      "category": "Recon",
+      "name": "sublist3r",
+      "binary": "sublist3r",
+      "package": "sublist3r",
+      "description": "Subdomain enumeration over a large passive corpus",
+      "example": "sublist3r -d example.com -t 50"
+    },
+    {
+      "category": "Recon",
+      "name": "findomain",
+      "binary": "findomain",
+      "package": "findomain",
+      "description": "Fast subdomain discovery through certificate transparency",
+      "example": "findomain -t example.com"
+    },
+    {
+      "category": "Recon",
+      "name": "github-subdomains",
+      "binary": "github-subdomains",
+      "package": "github-subdomains",
+      "description": "Subdomains harvested from GitHub source code",
+      "example": "github-subdomains -d example.com -t 5"
+    },
+    {
+      "category": "Recon",
+      "name": "gotator",
+      "binary": "gotator",
+      "package": "gotator",
+      "description": "Subdomain collection from OSINT sources",
+      "example": "gotator -sub example.com -depth 2"
+    },
+    {
+      "category": "Recon",
+      "name": "dnsx",
+      "binary": "dnsx",
+      "package": "dnsx",
+      "description": "Resolve hosts and records at scale",
+      "example": "dnsx -l hosts.txt -silent -resp"
+    },
+    {
+      "category": "Recon",
+      "name": "shuffledns",
+      "binary": "shuffledns",
+      "package": "shuffledns",
+      "description": "Brute force subdomains against a resolver",
+      "example": "shuffledns -d example.com -w wordlist.txt -silent"
+    },
+    {
+      "category": "Recon",
+      "name": "puredns",
+      "binary": "puredns",
+      "package": "puredns",
+      "description": "Pure DNS subdomain bruteforcer",
+      "example": "puredns bruteforce wordlist.txt example.com -w /tmp"
+    },
+    {
+      "category": "Recon",
+      "name": "massdns",
+      "binary": "massdns",
+      "package": "massdns",
+      "description": "Massive parallel DNS resolver",
+      "example": "massdns -r resolvers.txt -t A example.com"
+    },
+    {
+      "category": "Recon",
+      "name": "fierce",
+      "binary": "fierce",
+      "package": "fierce",
+      "description": "Aggressive DNS enumeration and zone transfer",
+      "example": "fierce -d example.com -t"
+    },
+    {
+      "category": "Recon",
+      "name": "dnsrecon",
+      "binary": "dnsrecon",
+      "package": "dnsrecon",
+      "description": "DNS enumeration and zone transfer tester",
+      "example": "dnsrecon -d example.com -n"
+    },
+    {
+      "category": "Recon",
+      "name": "dnsenum",
+      "binary": "dnsenum",
+      "package": "dnsenum",
+      "description": "DNS enumeration with brute force and reverse lookups",
+      "example": "dnsenum example.com"
+    },
+    {
+      "category": "Recon",
+      "name": "dnsbrute",
+      "binary": "dnsbrute",
+      "package": "dnsbrute",
+      "description": "Parallel DNS subdomain bruteforcer",
+      "example": "dnsbrute example.com"
+    },
+    {
+      "category": "Recon",
+      "name": "theHarvester",
+      "binary": "theHarvester",
+      "package": "theharvester",
+      "description": "Email, hostname and IP harvesting",
+      "example": "theHarvester -d example.com -b all"
+    },
+    {
+      "category": "Recon",
+      "name": "recon-ng",
+      "binary": "recon-ng",
+      "package": "recon-ng",
+      "description": "Modular reconnaissance framework",
+      "example": "recon-ng"
+    },
+    {
+      "category": "Recon",
+      "name": "emailfinder",
+      "binary": "emailfinder",
+      "package": "emailfinder",
+      "description": "Email address harvesting from search engines",
+      "example": "emailfinder -d example.com"
+    },
+    {
+      "category": "Recon",
+      "name": "zgrab",
+      "binary": "zgrab",
+      "package": "zgrab",
+      "description": "High speed application layer scanner",
+      "example": "zgrab https://target"
+    },
+    {
+      "category": "Scanning",
+      "name": "nmap",
+      "binary": "nmap",
+      "package": "nmap",
+      "description": "Host discovery, port scanning and service detection",
+      "example": "nmap -sV -sC -p- -T4 target"
+    },
+    {
+      "category": "Scanning",
+      "name": "masscan",
+      "binary": "masscan",
+      "package": "massscan",
+      "description": "Fast asynchronous SYN port scanner",
+      "example": "masscan -p1-65535 --rate 1000 target"
+    },
+    {
+      "category": "Scanning",
+      "name": "unicornscan",
+      "binary": "unicornscan",
+      "package": "unicornscan",
+      "description": "High speed multi protocol scanner",
+      "example": "unicornscan -sT -p 1-65535 target"
+    },
+    {
+      "category": "Scanning",
+      "name": "zmap",
+      "binary": "zmap",
+      "package": "zmap",
+      "description": "Internet wide network scanner",
+      "example": "zmap -p 80 -o out.txt 10.0.0.0/24"
+    },
+    {
+      "category": "Scanning",
+      "name": "naabu",
+      "binary": "naabu",
+      "package": "naabu",
+      "description": "Fast port scanner with template support",
+      "example": "naabu -host target -p - -silent"
+    },
+    {
+      "category": "Scanning",
+      "name": "rustscan",
+      "binary": "rustscan",
+      "package": "rustscan",
+      "description": "Ultra fast port scanner",
+      "example": "rustscan -a target -- -sV"
+    },
+    {
+      "category": "Scanning",
+      "name": "hping3",
+      "binary": "hping3",
+      "package": "hping3",
+      "description": "Packet crafting and firewall testing",
+      "example": "hping3 -c 100 -S -p 80 target"
+    },
+    {
+      "category": "Scanning",
+      "name": "arp-scan",
+      "binary": "arp-scan",
+      "package": "arp-scan",
+      "description": "ARP layer host discovery",
+      "example": "arp-scan -localnet"
+    },
+    {
+      "category": "Scanning",
+      "name": "netdiscover",
+      "binary": "netdiscover",
+      "package": "netdiscover",
+      "description": "Active ARP and ICMP host discovery",
+      "example": "netdiscover -r 10.0.0.0/24"
+    },
+    {
+      "category": "Scanning",
+      "name": "arpwatch",
+      "binary": "arpwatch",
+      "package": "arpwatch",
+      "description": "Watch ARP traffic for address changes",
+      "example": "arpwatch -i eth0"
+    },
+    {
+      "category": "Scanning",
+      "name": "tcpdump",
+      "binary": "tcpdump",
+      "package": "tcpdump",
+      "description": "Packet capture from the wire",
+      "example": "tcpdump -i eth0 -w capture.pcap"
+    },
+    {
+      "category": "Scanning",
+      "name": "tshark",
+      "binary": "tshark",
+      "package": "tshark",
+      "description": "Command line packet analysis",
+      "example": "tshark -r capture.pcap -Y http"
+    },
+    {
+      "category": "Scanning",
+      "name": "wireshark",
+      "binary": "wireshark",
+      "package": "wireshark",
+      "description": "Graphical packet analysis suite",
+      "example": "wireshark"
+    },
+    {
+      "category": "Scanning",
+      "name": "ettercap",
+      "binary": "ettercap",
+      "package": "ettercap",
+      "description": "MITM attack suite for local networks",
+      "example": "ettercap -T -i eth0 -M arp"
+    },
+    {
+      "category": "Scanning",
+      "name": "bettercap",
+      "binary": "bettercap",
+      "package": "bettercap",
+      "description": "Modern MITM, sniffing and spoofing framework",
+      "example": "bettercap -eval net.probe.on"
+    },
+    {
+      "category": "Scanning",
+      "name": "nping",
+      "binary": "nping",
+      "package": "nping",
+      "description": "Packet generation with a friendly syntax",
+      "example": "nping -c 100 target"
+    },
+    {
+      "category": "Web",
+      "name": "nikto",
+      "binary": "nikto",
+      "package": "nikto",
+      "description": "Web server vulnerability scanner",
+      "example": "nikto -h https://target -Tuning 123b"
+    },
+    {
+      "category": "Web",
+      "name": "whatweb",
+      "binary": "whatweb",
+      "package": "whatweb",
+      "description": "Website fingerprinting and technology detection",
+      "example": "whatweb -a 3 https://target"
+    },
+    {
+      "category": "Web",
+      "name": "wafw00f",
+      "binary": "wafw00f",
+      "package": "wafw00f",
+      "description": "Web application firewall fingerprinting",
+      "example": "wafw00f -a https://target"
+    },
+    {
+      "category": "Web",
+      "name": "gobuster",
+      "binary": "gobuster",
+      "package": "gobuster",
+      "description": "Directory and file brute forcing",
+      "example": "gobuster dir -u https://target -w wordlist.txt"
+    },
+    {
+      "category": "Web",
+      "name": "dirb",
+      "binary": "dirb",
+      "package": "dirb",
+      "description": "Web directory brute forcing",
+      "example": "dirb https://target wordlist.txt"
+    },
+    {
+      "category": "Web",
+      "name": "dirbuster",
+      "binary": "dirbuster",
+      "package": "dirbuster",
+      "description": "Web content discovery",
+      "example": "dirbuster -u https://target -w wordlist.txt"
+    },
+    {
+      "category": "Web",
+      "name": "feroxbuster",
+      "binary": "feroxbuster",
+      "package": "feroxbuster",
+      "description": "Recursive content discovery",
+      "example": "feroxbuster -u https://target -w wordlist.txt"
+    },
+    {
+      "category": "Web",
+      "name": "ffuf",
+      "binary": "ffuf",
+      "package": "ffuf",
+      "description": "Fast web fuzzer written in Go",
+      "example": "ffuf -u https://target/FUZZ -w wordlist.txt"
+    },
+    {
+      "category": "Web",
+      "name": "wfuzz",
+      "binary": "wfuzz",
+      "package": "wfuzz",
+      "description": "Web application fuzzer",
+      "example": "wfuzz -u https://target/FUZZ -w wordlist.txt"
+    },
+    {
+      "category": "Web",
+      "name": "katana",
+      "binary": "katana",
+      "package": "katana",
+      "description": "Next generation web crawler",
+      "example": "katana -u https://target -d 3 -jc"
+    },
+    {
+      "category": "Web",
+      "name": "gau",
+      "binary": "gau",
+      "package": "gau",
+      "description": "Collect known URLs from many public sources",
+      "example": "gau --subs example.com"
+    },
+    {
+      "category": "Web",
+      "name": "gauplus",
+      "binary": "gauplus",
+      "package": "gauplus",
+      "description": "Fetch archived URLs from wayback and commoncrawl",
+      "example": "gauplus -u example.com"
+    },
+    {
+      "category": "Web",
+      "name": "waybackurls",
+      "binary": "waybackurls",
+      "package": "waybackurls",
+      "description": "Fetch URLs from the Wayback Machine",
+      "example": "waybackurls example.com"
+    },
+    {
+      "category": "Web",
+      "name": "waymore",
+      "binary": "waymore",
+      "package": "waymore",
+      "description": "Collect URLs from multiple archives and sources",
+      "example": "waymore -d example.com"
+    },
+    {
+      "category": "Web",
+      "name": "urlfinder",
+      "binary": "urlfinder",
+      "package": "urlfinder",
+      "description": "Endpoint discovery from many sources",
+      "example": "urlfinder -d example.com"
+    },
+    {
+      "category": "Web",
+      "name": "unfurl",
+      "binary": "unfurl",
+      "package": "unfurl",
+      "description": "Extract URLs and addresses from messy data",
+      "example": "unfurl https://target/a?b=1"
+    },
+    {
+      "category": "Web",
+      "name": "gospider",
+      "binary": "gospider",
+      "package": "gospider",
+      "description": "Fast web spider that finds endpoints",
+      "example": "gospider -s https://target -d 2"
+    },
+    {
+      "category": "Web",
+      "name": "hakrawler",
+      "binary": "hakrawler",
+      "package": "hakrawler",
+      "description": "Web crawler and endpoint discovery",
+      "example": "hakrawler -url https://target -subs"
+    },
+    {
+      "category": "Web",
+      "name": "httpx",
+      "binary": "httpx",
+      "package": "httpx",
+      "description": "Fast HTTP probe reporting title and technology",
+      "example": "httpx -l hosts.txt -silent -title -tech-detect"
+    },
+    {
+      "category": "Web",
+      "name": "nuclei",
+      "binary": "nuclei",
+      "package": "nuclei",
+      "description": "Template driven vulnerability scanner",
+      "example": "nuclei -l hosts.txt -severity critical"
+    },
+    {
+      "category": "Web",
+      "name": "jaeles",
+      "binary": "jaeles",
+      "package": "jaeles",
+      "description": "Signature based web vulnerability scanner",
+      "example": "jaeles scan -U https://target"
+    },
+    {
+      "category": "Web",
+      "name": "dalfox",
+      "binary": "dalfox",
+      "package": "dalfox",
+      "description": "XSS analysis and exploitation framework",
+      "example": "dalfox url https://target q=1"
+    },
+    {
+      "category": "Web",
+      "name": "commix",
+      "binary": "commix",
+      "package": "commix",
+      "description": "Automated command injection tool",
+      "example": "commix -u https://target/?q=1 --batch"
+    },
+    {
+      "category": "Web",
+      "name": "sqlmap",
+      "binary": "sqlmap",
+      "package": "sqlmap",
+      "description": "Automated SQL injection tool",
+      "example": "sqlmap -u https://target/?id=1 --batch --dump"
+    },
+    {
+      "category": "Web",
+      "name": "xsser",
+      "binary": "xsser",
+      "package": "xsser",
+      "description": "Cross site scripting testing tool",
+      "example": "xsser -u https://target/?q=1"
+    },
+    {
+      "category": "Web",
+      "name": "wapiti",
+      "binary": "wapiti",
+      "package": "wapiti",
+      "description": "Web application vulnerability scanner",
+      "example": "wapiti -u https://target"
+    },
+    {
+      "category": "Web",
+      "name": "skipfish",
+      "binary": "skipfish",
+      "package": "skipfish",
+      "description": "Web application crawler and fuzzer",
+      "example": "skipfish -o https://target"
+    },
+    {
+      "category": "Web",
+      "name": "w3af",
+      "binary": "w3af",
+      "package": "w3af",
+      "description": "Web application attack and audit framework",
+      "example": "w3af -t http://target"
+    },
+    {
+      "category": "Web",
+      "name": "zaproxy",
+      "binary": "zaproxy",
+      "package": "zaproxy",
+      "description": "Web application proxy and scanner",
+      "example": "zaproxy -cmd -quickurl https://target"
+    },
+    {
+      "category": "Web",
+      "name": "burpsuite",
+      "binary": "burpsuite",
+      "package": "burpsuite",
+      "description": "Web vulnerability scanner and proxy",
+      "example": "burpsuite --unrestricted"
+    },
+    {
+      "category": "Web",
+      "name": "joomscan",
+      "binary": "joomscan",
+      "package": "joomscan",
+      "description": "Joomla vulnerability scanner",
+      "example": "joomscan -u https://target"
+    },
+    {
+      "category": "Web",
+      "name": "droopescan",
+      "binary": "droopescan",
+      "package": "droopescan",
+      "description": "WordPress plugin scanner",
+      "example": "droopescan scan -u https://target"
+    },
+    {
+      "category": "Web",
+      "name": "wpscan",
+      "binary": "wpscan",
+      "package": "wpscan",
+      "description": "WordPress vulnerability scanner",
+      "example": "wpscan --url https://target --enumerate"
+    },
+    {
+      "category": "Web",
+      "name": "cmsmap",
+      "binary": "cmsmap",
+      "package": "cmsmap",
+      "description": "CMS fingerprinting through error messages",
+      "example": "cmsmap -u https://target"
+    },
+    {
+      "category": "Web",
+      "name": "cmseek",
+      "binary": "cmseek",
+      "package": "cmseek",
+      "description": "CMS and application scanner",
+      "example": "cmseek -u https://target"
+    },
+    {
+      "category": "Web",
+      "name": "arachni",
+      "binary": "arachni",
+      "package": "arachni",
+      "description": "Ruby web application scanner",
+      "example": "arachni -u https://target"
+    },
+    {
+      "category": "Web",
+      "name": "cmsdumper",
+      "binary": "cmsdumper",
+      "package": "cmsdumper",
+      "description": "Dump CMS details from a live target",
+      "example": "cmsdumper -u https://target"
+    },
+    {
+      "category": "Web",
+      "name": "pastenum",
+      "binary": "pastenum",
+      "package": "pastenum",
+      "description": "Historic subdomains and URLs from archives",
+      "example": "pastenum -d example.com"
+    },
+    {
+      "category": "Web",
+      "name": "interactsh",
+      "binary": "interactsh-client",
+      "package": "pip:interactsh-client",
+      "description": "Out of band interaction callback server",
+      "example": "interactsh-client -json"
+    },
+    {
+      "category": "Web",
+      "name": "curl",
+      "binary": "curl",
+      "package": "curl",
+      "description": "Transfer data with a URL",
+      "example": "curl -sSL https://target"
+    },
+    {
+      "category": "Web",
+      "name": "wget",
+      "binary": "wget",
+      "package": "wget",
+      "description": "Download content from a URL",
+      "example": "wget -qO- https://target"
+    },
+    {
+      "category": "Web",
+      "name": "httpie",
+      "binary": "http",
+      "package": "httpie",
+      "description": "HTTP client with a friendly syntax",
+      "example": "http GET https://target"
+    },
+    {
+      "category": "Scanning",
+      "name": "scapy",
+      "binary": "scapy",
+      "package": "scapy",
+      "description": "Packet manipulation and crafting library",
+      "example": "scapy -c sr1(IP(dst=target)/ICMP())"
+    },
+    {
+      "category": "Scanning",
+      "name": "nemesis",
+      "binary": "nemesis",
+      "package": "nemesis",
+      "description": "Craft arbitrary network packets",
+      "example": "nemesis tcp -s 0-65535 -p 0-255"
+    },
+    {
+      "category": "Scanning",
+      "name": "arp",
+      "binary": "arp",
+      "package": "net-tools",
+      "description": "Inspect the local ARP cache",
+      "example": "arp -a"
+    },
+    {
+      "category": "Exploitation",
+      "name": "amap",
+      "binary": "amap",
+      "package": "amap",
+      "description": "UDP service mapping and port scanning",
+      "example": "amap -u -b 666 target"
+    },
+    {
+      "category": "Exploitation",
+      "name": "msfconsole",
+      "binary": "msfconsole",
+      "package": "metasploit-framework",
+      "description": "Metasploit exploitation framework console",
+      "example": "msfconsole -q -x use.multi.handler"
+    },
+    {
+      "category": "Exploitation",
+      "name": "msfvenom",
+      "binary": "msfvenom",
+      "package": "metasploit-framework",
+      "description": "Payload and shellcode generator",
+      "example": "msfvenom -p windows/x64/shell_reverse_tcp LHOST=ip"
+    },
+    {
+      "category": "Exploitation",
+      "name": "msfdb",
+      "binary": "msfdb",
+      "package": "metasploit-framework",
+      "description": "Manage and update the Metasploit database",
+      "example": "msfdb update"
+    },
+    {
+      "category": "Exploitation",
+      "name": "searchsploit",
+      "binary": "searchsploit",
+      "package": "exploitdb",
+      "description": "Search the Exploit Database offline",
+      "example": "searchsploit apache 2.4"
+    },
+    {
+      "category": "Exploitation",
+      "name": "beef",
+      "binary": "beef",
+      "package": "beef",
+      "description": "Browser exploitation framework",
+      "example": "beef"
+    },
+    {
+      "category": "Exploitation",
+      "name": "beef-xss",
+      "binary": "beef-xss",
+      "package": "beef-xss",
+      "description": "Browser exploitation and XSS payload delivery",
+      "example": "beef-xss"
+    },
+    {
+      "category": "Exploitation",
+      "name": "responder",
+      "binary": "responder",
+      "package": "responder",
+      "description": "LLMNR, NBT-NS and MDNS poisoner",
+      "example": "responder -I eth0 -i 10"
+    },
+    {
+      "category": "Exploitation",
+      "name": "mitmproxy",
+      "binary": "mitmproxy",
+      "package": "mitmproxy",
+      "description": "Interactive HTTPS proxy for interception",
+      "example": "mitmproxy -p 8080"
+    },
+    {
+      "category": "Exploitation",
+      "name": "sslstrip",
+      "binary": "sslstrip",
+      "package": "sslstrip",
+      "description": "SSL stripping attack tool",
+      "example": "sslstrip -l 8080"
+    },
+    {
+      "category": "Exploitation",
+      "name": "sslh",
+      "binary": "sslh",
+      "package": "sslh",
+      "description": "Protocol multiplexing redirector",
+      "example": "sslh -F 443 -p 80 target"
+    },
+    {
+      "category": "Exploitation",
+      "name": "chisel",
+      "binary": "chisel",
+      "package": "pip:chisel",
+      "description": "TCP tunnel over HTTP with SOCKS support",
+      "example": "chisel client target:8080 R:socks"
+    },
+    {
+      "category": "Exploitation",
+      "name": "ligolo-ng",
+      "binary": "ligolo-proxy",
+      "package": "ligolo-ng",
+      "description": "Tunnel traffic through a proxy with TUN support",
+      "example": "ligolo-proxy -selfcert -target target"
+    },
+    {
+      "category": "Exploitation",
+      "name": "pwncat",
+      "binary": "pwncat",
+      "package": "pip:pwncat",
+      "description": "Reverse and bind shell with TLS support",
+      "example": "pwncat -l 443 -h target"
+    },
+    {
+      "category": "Exploitation",
+      "name": "socat",
+      "binary": "socat",
+      "package": "socat",
+      "description": "Relay data between two endpoints",
+      "example": "socat TCP-LISTEN:443,fork TCP:target:80"
+    },
+    {
+      "category": "Exploitation",
+      "name": "netexec",
+      "binary": "netexec",
+      "package": "pip:netexec",
+      "description": "Remote execution and credential testing over AD",
+      "example": "netexec -u admin -p pass target"
+    },
+    {
+      "category": "Exploitation",
+      "name": "crackmapexec",
+      "binary": "crackmapexec",
+      "package": "crackmapexec",
+      "description": "Legacy Active Directory auditing",
+      "example": "crackmapexec -u admin -p pass target"
+    },
+    {
+      "category": "Exploitation",
+      "name": "evil-winrm",
+      "binary": "evil-winrm",
+      "package": "pip:evil-winrm",
+      "description": "WinRM client for lateral movement",
+      "example": "evil-winrm -i target -u user -p pass"
+    },
+    {
+      "category": "Exploitation",
+      "name": "impacket-smbclient",
+      "binary": "impacket-smbclient",
+      "package": "pip:impacket",
+      "description": "SMB client spanning many protocol versions",
+      "example": "impacket-smbclient -target-ip target"
+    },
+    {
+      "category": "Exploitation",
+      "name": "impacket-secretsdump",
+      "binary": "impacket-secretsdump",
+      "package": "pip:impacket",
+      "description": "Dump hashes and secrets from Active Directory",
+      "example": "impacket-secretsdump -target target"
+    },
+    {
+      "category": "Exploitation",
+      "name": "impacket-psexec",
+      "binary": "impacket-psexec",
+      "package": "pip:impacket",
+      "description": "Remote execution over SMB named pipes",
+      "example": "impacket-psexec -target target"
+    },
+    {
+      "category": "Exploitation",
+      "name": "smbmap",
+      "binary": "smbmap",
+      "package": "smbmap",
+      "description": "Map SMB shares on a host",
+      "example": "smbmap -H target"
+    },
+    {
+      "category": "Exploitation",
+      "name": "smbclient",
+      "binary": "smbclient",
+      "package": "smbclient",
+      "description": "Command line SMB client",
+      "example": "smbclient -L //target -N"
+    },
+    {
+      "category": "Exploitation",
+      "name": "rpcclient",
+      "binary": "rpcclient",
+      "package": "smbclient",
+      "description": "SMB and RPC client",
+      "example": "rpcclient -U admin -N target"
+    },
+    {
+      "category": "Credentials",
+      "name": "hydra",
+      "binary": "hydra",
+      "package": "hydra",
+      "description": "Online brute force against many protocols",
+      "example": "hydra -l admin -P pass.txt ssh://target"
+    },
+    {
+      "category": "Credentials",
+      "name": "medusa",
+      "binary": "medusa",
+      "package": "medusa",
+      "description": "Parallel network login cracker",
+      "example": "medusa -h target -U admin -P pass.txt -M ssh"
+    },
+    {
+      "category": "Credentials",
+      "name": "ncrack",
+      "binary": "ncrack",
+      "package": "ncrack",
+      "description": "Authentication cracker with a scripting engine",
+      "example": "ncrack -p 22 -U admin -P pass.txt target"
+    },
+    {
+      "category": "Credentials",
+      "name": "patator",
+      "binary": "patator",
+      "package": "patator",
+      "description": "Brute force every service",
+      "example": "patator ssh://target login=admin password=FILE0"
+    },
+    {
+      "category": "Credentials",
+      "name": "hashcat",
+      "binary": "hashcat",
+      "package": "hashcat",
+      "description": "Advanced hash cracking with GPU support",
+      "example": "hashcat -m 0 -a 0 hashes.txt wordlist.txt"
+    },
+    {
+      "category": "Credentials",
+      "name": "john",
+      "binary": "john",
+      "package": "john",
+      "description": "John the Ripper password cracker",
+      "example": "john --wordlist=wordlist.txt hashes.txt"
+    },
+    {
+      "category": "Credentials",
+      "name": "crunch",
+      "binary": "crunch",
+      "package": "crunch",
+      "description": "Generate custom wordlists",
+      "example": "crunch -t 26 -p 3 -o wordlist.txt"
+    },
+    {
+      "category": "Credentials",
+      "name": "hash-identifier",
+      "binary": "hash-identifier",
+      "package": "hash-identifier",
+      "description": "Identify the type of a hash",
+      "example": "hash-identifier hash.txt"
+    },
+    {
+      "category": "Credentials",
+      "name": "cewl",
+      "binary": "cewl",
+      "package": "cewl",
+      "description": "Custom wordlist generator from a web page",
+      "example": "cewl -d 3 https://target -w out.txt"
+    },
+    {
+      "category": "PostExploit",
+      "name": "bloodhound-python",
+      "binary": "bloodhound-python",
+      "package": "pip:bloodhound",
+      "description": "Collect Active Directory graph data",
+      "example": "bloodhound-python -d example.com -u user"
+    },
+    {
+      "category": "PostExploit",
+      "name": "certipy-ad",
+      "binary": "certipy-ad",
+      "package": "pip:certipy-ad",
+      "description": "Enumerate and abuse Active Directory certificate services",
+      "example": "certipy-ad find -u user -p pass -d example.com"
+    },
+    {
+      "category": "PostExploit",
+      "name": "sshuttle",
+      "binary": "sshuttle",
+      "package": "sshuttle",
+      "description": "Route traffic through a remote host over SSH",
+      "example": "sshuttle -r user@target 0/0"
+    },
+    {
+      "category": "PostExploit",
+      "name": "iodine",
+      "binary": "iodine",
+      "package": "iodine",
+      "description": "DNS tunnel for covert traffic",
+      "example": "iodine -f -r -P 53 tunnel.example.com"
+    },
+    {
+      "category": "PostExploit",
+      "name": "dnscat2",
+      "binary": "dnscat2",
+      "package": "pip:dnscat2",
+      "description": "DNS command and control channel",
+      "example": "dnscat2 --dns server=target"
+    },
+    {
+      "category": "PostExploit",
+      "name": "proxychains",
+      "binary": "proxychains4",
+      "package": "proxychains",
+      "description": "Route traffic through SOCKS proxies",
+      "example": "proxychains4 curl https://target"
+    },
+    {
+      "category": "PostExploit",
+      "name": "pivot",
+      "binary": "pivot",
+      "package": "pip:pivot",
+      "description": "Pivot through a compromised host",
+      "example": "pivot -t target"
+    },
+    {
+      "category": "Wireless",
+      "name": "aircrack-ng",
+      "binary": "aircrack-ng",
+      "package": "aircrack-ng",
+      "description": "Wireless network security suite",
+      "example": "aircrack-ng -w wordlist.txt capture.cap"
+    },
+    {
+      "category": "Wireless",
+      "name": "wifite",
+      "binary": "wifite",
+      "package": "wifite",
+      "description": "Automated wireless auditing suite",
+      "example": "wifite -i wlan0"
+    },
+    {
+      "category": "Wireless",
+      "name": "airmon-ng",
+      "binary": "airmon-ng",
+      "package": "airmon-ng",
+      "description": "Put a wireless interface into monitor mode",
+      "example": "airmon-ng start wlan0"
+    },
+    {
+      "category": "Wireless",
+      "name": "airodump-ng",
+      "binary": "airodump-ng",
+      "package": "aircrack-ng",
+      "description": "Capture wireless traffic and handshakes",
+      "example": "airodump-ng -i wlan0"
+    },
+    {
+      "category": "Wireless",
+      "name": "wifiphisher",
+      "binary": "wifiphisher",
+      "package": "wifiphisher",
+      "description": "Evil twin access point and deauthentication",
+      "example": "wifiphisher -i wlan0"
+    },
+    {
+      "category": "Wireless",
+      "name": "reaver",
+      "binary": "reaver",
+      "package": "reaver",
+      "description": "Brute force WPS PINs",
+      "example": "reaver -i wlan0 -b bssid"
+    },
+    {
+      "category": "Wireless",
+      "name": "pixiewps",
+      "binary": "pixiewps",
+      "package": "pixiewps",
+      "description": "Recover WPS PINs from handshake data",
+      "example": "pixiewps -d wlan0 -s"
+    },
+    {
+      "category": "Wireless",
+      "name": "hcxpcapngtool",
+      "binary": "hcxpcapngtool",
+      "package": "hcxtools",
+      "description": "Convert capture files for hashcat",
+      "example": "hcxpcapngtool -i capture.pcapng -o out.hc22000"
+    },
+    {
+      "category": "Wireless",
+      "name": "hcxhashtool",
+      "binary": "hcxhashtool",
+      "package": "hcxtools",
+      "description": "Manage and filter PMKID and handshake hashes",
+      "example": "hcxhashtool --all -o out.hc22000"
+    },
+    {
+      "category": "Wireless",
+      "name": "cowpatty",
+      "binary": "cowpatty",
+      "package": "cowpatty",
+      "description": "Offline WPA handshake cracker",
+      "example": "cowpatty -f capture.cap -w wordlist.txt"
+    },
+    {
+      "category": "Wireless",
+      "name": "eaphammer",
+      "binary": "eaphammer",
+      "package": "eaphammer",
+      "description": "Perform EAP handshake testing",
+      "example": "eaphammer -i eth0"
+    },
+    {
+      "category": "Wireless",
+      "name": "mdk3",
+      "binary": "mdk3",
+      "package": "mdk3",
+      "description": "Test 802.11 authentication and injection",
+      "example": "mdk3 wlan0"
+    },
+    {
+      "category": "Wireless",
+      "name": "mdk4",
+      "binary": "mdk4",
+      "package": "mdk4",
+      "description": "Test 802.11 packet injection",
+      "example": "mdk4 wlan0 -v 3"
+    },
+    {
+      "category": "Wireless",
+      "name": "airgeddon",
+      "binary": "airgeddon",
+      "package": "airgeddon",
+      "description": "Automated wireless auditing with evil twin support",
+      "example": "airgeddon wlan0"
+    },
+    {
+      "category": "Wireless",
+      "name": "fern-wifi-cracker",
+      "binary": "fern-wifi-cracker",
+      "package": "fern-wifi-cracker",
+      "description": "Wireless cracking suite with a GUI",
+      "example": "fern-wifi-cracker"
+    },
+    {
+      "category": "Wireless",
+      "name": "kismet",
+      "binary": "kismet",
+      "package": "kismet",
+      "description": "Wireless sniffing and spectrum survey",
+      "example": "kismet -c 11"
+    },
+    {
+      "category": "Wireless",
+      "name": "airframe",
+      "binary": "airframe",
+      "package": "airframe",
+      "description": "Wireless frame injector and cracker",
+      "example": "airframe -j target -s"
+    },
+    {
+      "category": "Wireless",
+      "name": "pktmon",
+      "binary": "pktmon",
+      "package": "pktmon",
+      "description": "Windows style packet monitoring on Linux",
+      "example": "pktmon start"
+    },
+    {
+      "category": "Forensics",
+      "name": "volatility3",
+      "binary": "vol3",
+      "package": "volatility3",
+      "description": "Memory forensics framework",
+      "example": "vol -f memory.raw windows.info"
+    },
+    {
+      "category": "Forensics",
+      "name": "foremost",
+      "binary": "foremost",
+      "package": "foremost",
+      "description": "Carve files out of a disk image",
+      "example": "foremost -t all -i image.raw -o out"
+    },
+    {
+      "category": "Forensics",
+      "name": "scalpel",
+      "binary": "scalpel",
+      "package": "scalpel",
+      "description": "File carving with a signature set",
+      "example": "scalpel -t doc -o out image.raw"
+    },
+    {
+      "category": "Forensics",
+      "name": "testdisk",
+      "binary": "testdisk",
+      "package": "testdisk",
+      "description": "Recover partitions from damaged media",
+      "example": "testdisk /list"
+    },
+    {
+      "category": "Forensics",
+      "name": "binwalk",
+      "binary": "binwalk",
+      "package": "binwalk",
+      "description": "Extract and analyse embedded files",
+      "example": "binwalk firmware.bin"
+    },
+    {
+      "category": "Forensics",
+      "name": "bulk_extractor",
+      "binary": "bulk_extractor",
+      "package": "bulk-extractor",
+      "description": "Carve artifacts from bulk data",
+      "example": "bulk_extractor -o out image.raw"
+    },
+    {
+      "category": "Forensics",
+      "name": "hashdeep",
+      "binary": "hashdeep",
+      "package": "hashdeep",
+      "description": "Mass file hashing against known sets",
+      "example": "hashdeep image.raw"
+    },
+    {
+      "category": "Forensics",
+      "name": "sleuthkit",
+      "binary": "sleuthkit",
+      "package": "sleuthkit",
+      "description": "File system analysis toolkit",
+      "example": "fls -r image.raw"
+    },
+    {
+      "category": "Forensics",
+      "name": "yara",
+      "binary": "yara",
+      "package": "yara",
+      "description": "Pattern matching on files",
+      "example": "yara -r ./samples rules.yar"
+    },
+    {
+      "category": "Forensics",
+      "name": "capa",
+      "binary": "capa",
+      "package": "pip:capa",
+      "description": "Identify capabilities inside a binary",
+      "example": "capa binary"
+    },
+    {
+      "category": "Forensics",
+      "name": "floss",
+      "binary": "floss",
+      "package": "pip:flare-floss",
+      "description": "Extract obfuscated strings from binaries",
+      "example": "floss binary"
+    },
+    {
+      "category": "Forensics",
+      "name": "malduck",
+      "binary": "malduck",
+      "package": "pip:malduck",
+      "description": "Identify and unpack malware samples",
+      "example": "malduck --scan samples"
+    },
+    {
+      "category": "Forensics",
+      "name": "ssdeep",
+      "binary": "ssdeep",
+      "package": "ssdeep",
+      "description": "Fuzzy hashing for near duplicate files",
+      "example": "ssdeep -h hash1 hash2"
+    },
+    {
+      "category": "Reverse",
+      "name": "radare2",
+      "binary": "r2",
+      "package": "radare2",
+      "description": "Reverse engineering framework",
+      "example": "r2 -d binary"
+    },
+    {
+      "category": "Reverse",
+      "name": "rizin",
+      "binary": "rizin",
+      "package": "rizin",
+      "description": "Reverse engineering framework",
+      "example": "rizin -d binary"
+    },
+    {
+      "category": "Reverse",
+      "name": "ghidra",
+      "binary": "ghidra",
+      "package": "ghidra",
+      "description": "Static analysis suite for binaries",
+      "example": "ghidra"
+    },
+    {
+      "category": "Reverse",
+      "name": "gdb",
+      "binary": "gdb",
+      "package": "gdb",
+      "description": "GNU debugger",
+      "example": "gdb -ex info.functions binary"
+    },
+    {
+      "category": "Reverse",
+      "name": "ltrace",
+      "binary": "ltrace",
+      "package": "ltrace",
+      "description": "Trace library calls",
+      "example": "ltrace ./binary"
+    },
+    {
+      "category": "Reverse",
+      "name": "strace",
+      "binary": "strace",
+      "package": "strace",
+      "description": "Trace system calls",
+      "example": "strace -f ./binary"
+    },
+    {
+      "category": "Reverse",
+      "name": "objdump",
+      "binary": "objdump",
+      "package": "binutils",
+      "description": "Disassemble object files",
+      "example": "objdump -d binary"
+    },
+    {
+      "category": "Reverse",
+      "name": "readelf",
+      "binary": "readelf",
+      "package": "binutils",
+      "description": "Inspect ELF headers and sections",
+      "example": "readelf -a binary"
+    },
+    {
+      "category": "Reverse",
+      "name": "nm",
+      "binary": "nm",
+      "package": "binutils",
+      "description": "List symbols from an object file",
+      "example": "nm -D binary"
+    },
+    {
+      "category": "Reverse",
+      "name": "checksec",
+      "binary": "checksec",
+      "package": "pip:checksec",
+      "description": "Report the security properties of a binary",
+      "example": "checksec --file=binary"
+    },
+    {
+      "category": "Reverse",
+      "name": "jadx",
+      "binary": "jadx",
+      "package": "jadx",
+      "description": "Decompile Android APKs to Java",
+      "example": "jadx app.apk"
+    },
+    {
+      "category": "Reverse",
+      "name": "apktool",
+      "binary": "apktool",
+      "package": "apktool",
+      "description": "Disassemble and rebuild Android APKs",
+      "example": "apktool d app.apk -o out"
+    },
+    {
+      "category": "Reverse",
+      "name": "frida-ps",
+      "binary": "frida-ps",
+      "package": "pip:frida-tools",
+      "description": "List processes on a device",
+      "example": "frida-ps -U"
+    },
+    {
+      "category": "Reverse",
+      "name": "objection",
+      "binary": "objection",
+      "package": "pip:objection",
+      "description": "Instrument and explore mobile applications",
+      "example": "objection -g com.example.app explore"
+    },
+    {
+      "category": "Reverse",
+      "name": "androguard",
+      "binary": "androguard",
+      "package": "pip:androguard",
+      "description": "Static and dynamic analysis of APKs",
+      "example": "androguard analyze app.apk"
+    },
+    {
+      "category": "Reverse",
+      "name": "pdbparse",
+      "binary": "pdbparse",
+      "package": "pip:pdbparse",
+      "description": "Extract symbols from Windows PDB files",
+      "example": "pdbparse file.pdb"
+    },
+    {
+      "category": "Reverse",
+      "name": "readpe",
+      "binary": "readpe",
+      "package": "pip:readpe",
+      "description": "Read and summarise PE headers",
+      "example": "readpe file.exe"
+    },
+    {
+      "category": "Fuzzing",
+      "name": "radamsa",
+      "binary": "radamsa",
+      "package": "radamsa",
+      "description": "Generic fuzzing with random mutations",
+      "example": "radamsa --seed 1 -o out in"
+    },
+    {
+      "category": "Fuzzing",
+      "name": "boofuzz",
+      "binary": "boofuzz",
+      "package": "pip:boofuzz",
+      "description": "Network protocol fuzzing",
+      "example": "boofuzz -c config.yaml"
+    },
+    {
+      "category": "Fuzzing",
+      "name": "honggfuzz",
+      "binary": "honggfuzz",
+      "package": "honggfuzz",
+      "description": "Feedback driven fuzzing engine",
+      "example": "honggfuzz -i in -o out -- ./target"
+    },
+    {
+      "category": "Fuzzing",
+      "name": "afl-fuzz",
+      "binary": "afl-fuzz",
+      "package": "afl-fuzz",
+      "description": "Coverage guided fuzzing",
+      "example": "afl-fuzz -i in -o out -- ./target"
+    },
+    {
+      "category": "Fuzzing",
+      "name": "zzuf",
+      "binary": "zuf",
+      "package": "zuf",
+      "description": "Simple file mutation fuzzer",
+      "example": "zuf -i 1000 input.bin"
+    },
+    {
+      "category": "Fuzzing",
+      "name": "peach",
+      "binary": "peach",
+      "package": "peach",
+      "description": "Model based fuzzing",
+      "example": "peach -c config.xml"
+    },
+    {
+      "category": "Fuzzing",
+      "name": "trapfuzzer",
+      "binary": "trapfuzzer",
+      "package": "trapfuzzer",
+      "description": "Fuzz targets through a trap handler",
+      "example": "trapfuzzer ./target"
+    },
+    {
+      "category": "Fuzzing",
+      "name": "withered",
+      "binary": "withered",
+      "package": "withered",
+      "description": "Protocol mutation fuzzer",
+      "example": "withered -f config.yaml"
+    },
+    {
+      "category": "Web3",
+      "name": "slither",
+      "binary": "slither",
+      "package": "pip:slither-analyzer",
+      "description": "Solidity static analysis",
+      "example": "slither contract.sol"
+    },
+    {
+      "category": "Web3",
+      "name": "mythril",
+      "binary": "mythril",
+      "package": "pip:mythril",
+      "description": "Smart contract vulnerability analysis",
+      "example": "mythril analyze contract.sol"
+    },
+    {
+      "category": "Web3",
+      "name": "echidna",
+      "binary": "echidna",
+      "package": "echidna",
+      "description": "Property based fuzzing for EVM contracts",
+      "example": "echidna contract.sol"
+    },
+    {
+      "category": "Web3",
+      "name": "crytic-compile",
+      "binary": "crytic-compile",
+      "package": "pip:crytic-compile",
+      "description": "Compile Solidity projects for analysis",
+      "example": "crytic-compile contract.sol"
+    },
+    {
+      "category": "Web3",
+      "name": "solc",
+      "binary": "solc",
+      "package": "solidity",
+      "description": "Compile Solidity source code",
+      "example": "solc contract.sol"
+    },
+    {
+      "category": "Web3",
+      "name": "panoramix",
+      "binary": "panoramix",
+      "package": "pip:panoramix",
+      "description": "Decompile EVM bytecode to pseudo code",
+      "example": "panoramix contract.hex"
+    },
+    {
+      "category": "Web3",
+      "name": "heimdall",
+      "binary": "heimdall",
+      "package": "pip:heimdall",
+      "description": "ABI and source decoding for Ethereum",
+      "example": "heimdall decode 0xdeadbeef"
+    },
+    {
+      "category": "Web3",
+      "name": "foundry",
+      "binary": "forge",
+      "package": "pip:foundry",
+      "description": "Foundry smart contract toolchain",
+      "example": "forge build"
+    },
+    {
+      "category": "Web3",
+      "name": "vyper",
+      "binary": "vyper",
+      "package": "pip:vyper",
+      "description": "The Vyper smart contract compiler",
+      "example": "vyper -f abi contract.vy"
+    },
+    {
+      "category": "Cloud",
+      "name": "awscli",
+      "binary": "aws",
+      "package": "awscli",
+      "description": "AWS command line interface",
+      "example": "aws sts get-caller-identity"
+    },
+    {
+      "category": "Cloud",
+      "name": "cloud_enum",
+      "binary": "cloud_enum",
+      "package": "cloud_enum",
+      "description": "Enumerate cloud storage buckets",
+      "example": "cloud_enum -k keys.txt"
+    },
+    {
+      "category": "Cloud",
+      "name": "bucket_finder",
+      "binary": "bucket_finder",
+      "package": "bucket-finder",
+      "description": "Find open cloud buckets from a wordlist",
+      "example": "bucket_finder domains.txt"
+    },
+    {
+      "category": "Network",
+      "name": "nc",
+      "binary": "nc",
+      "package": "netcat-openbsd",
+      "description": "Read and write data over a socket",
+      "example": "nc -nv target 4444"
+    },
+    {
+      "category": "Network",
+      "name": "dig",
+      "binary": "dig",
+      "package": "dnsutils",
+      "description": "Query DNS records",
+      "example": "dig target ANY"
+    },
+    {
+      "category": "Network",
+      "name": "host",
+      "binary": "host",
+      "package": "dnsutils",
+      "description": "DNS lookup utility",
+      "example": "host -a target"
+    },
+    {
+      "category": "Network",
+      "name": "whois",
+      "binary": "whois",
+      "package": "whois",
+      "description": "Query domain registration records",
+      "example": "whois example.com"
+    },
+    {
+      "category": "Network",
+      "name": "traceroute",
+      "binary": "traceroute",
+      "package": "traceroute",
+      "description": "Trace the network path to a host",
+      "example": "traceroute target"
+    },
+    {
+      "category": "Network",
+      "name": "mtr",
+      "binary": "mtr",
+      "package": "mtr",
+      "description": "Combined traceroute and ping",
+      "example": "mtr -rw target"
+    },
+    {
+      "category": "Network",
+      "name": "iperf3",
+      "binary": "iperf3",
+      "package": "iperf3",
+      "description": "Measure network throughput",
+      "example": "iperf3 -c target"
+    },
+    {
+      "category": "Network",
+      "name": "netstat",
+      "binary": "netstat",
+      "package": "net-tools",
+      "description": "Show network connections",
+      "example": "netstat -tulpn"
+    },
+    {
+      "category": "Network",
+      "name": "snmpwalk",
+      "binary": "snmpwalk",
+      "package": "snmp",
+      "description": "SNMP query walker",
+      "example": "snmpwalk -v2c -c public target"
+    },
+    {
+      "category": "Network",
+      "name": "speedtest-cli",
+      "binary": "speedtest-cli",
+      "package": "speedtest-cli",
+      "description": "Measure internet bandwidth",
+      "example": "speedtest-cli"
+    },
+    {
+      "category": "Network",
+      "name": "tcpreplay",
+      "binary": "tcpreplay",
+      "package": "tcpreplay",
+      "description": "Replay captured network traffic",
+      "example": "tcpreplay -i eth0 capture.pcap"
+    },
+    {
+      "category": "Network",
+      "name": "ping",
+      "binary": "ping",
+      "package": "iputils-ping",
+      "description": "Check reachability with ICMP",
+      "example": "ping -c 4 target"
+    },
+    {
+      "category": "Network",
+      "name": "ethtool",
+      "binary": "ethtool",
+      "package": "ethtool",
+      "description": "Inspect and tune network interfaces",
+      "example": "ethtool eth0"
+    },
+    {
+      "category": "Network",
+      "name": "nstat",
+      "binary": "nstat",
+      "package": "net-tools",
+      "description": "Show network statistics",
+      "example": "nstat -az"
+    },
+    {
+      "category": "Network",
+      "name": "ss",
+      "binary": "ss",
+      "package": "iproute2",
+      "description": "Show socket statistics",
+      "example": "ss -tulpn"
+    },
+    {
+      "category": "Network",
+      "name": "ip",
+      "binary": "ip",
+      "package": "iproute2",
+      "description": "Configure and inspect network interfaces",
+      "example": "ip addr show"
+    },
+    {
+      "category": "Network",
+      "name": "arping",
+      "binary": "arping",
+      "package": "iputils-arping",
+      "description": "Discover hosts using ARP",
+      "example": "arping -c 3 target"
+    },
+    {
+      "category": "Network",
+      "name": "tcpflow",
+      "binary": "tcpflow",
+      "package": "tcpflow",
+      "description": "Read and write network streams",
+      "example": "tcpflow -r capture.pcap"
+    },
+    {
+      "category": "Network",
+      "name": "dsniff",
+      "binary": "dsniff",
+      "package": "dsniff",
+      "description": "ARP spoofing and credential sniffing",
+      "example": "dsniff -i eth0"
+    },
+    {
+      "category": "Utilities",
+      "name": "jq",
+      "binary": "jq",
+      "package": "jq",
+      "description": "Command line JSON processor",
+      "example": "jq . data.json"
+    },
+    {
+      "category": "Utilities",
+      "name": "yq",
+      "binary": "yq",
+      "package": "yq",
+      "description": "Command line YAML processor",
+      "example": "yq . config.yaml"
+    },
+    {
+      "category": "Utilities",
+      "name": "bat",
+      "binary": "bat",
+      "package": "bat",
+      "description": "Syntax highlighted cat replacement",
+      "example": "bat main.py"
+    },
+    {
+      "category": "Utilities",
+      "name": "exa",
+      "binary": "exa",
+      "package": "exa",
+      "description": "Modern ls replacement",
+      "example": "exa -la"
+    },
+    {
+      "category": "Utilities",
+      "name": "fd",
+      "binary": "fd",
+      "package": "fd-find",
+      "description": "Fast find alternative",
+      "example": "fd -e py"
+    },
+    {
+      "category": "Utilities",
+      "name": "rg",
+      "binary": "rg",
+      "package": "ripgrep",
+      "description": "Recursively search file contents",
+      "example": "rg pattern ."
+    },
+    {
+      "category": "Utilities",
+      "name": "fzf",
+      "binary": "fzf",
+      "package": "fzf",
+      "description": "Command line fuzzy finder",
+      "example": "fzf"
+    },
+    {
+      "category": "Utilities",
+      "name": "tmux",
+      "binary": "tmux",
+      "package": "tmux",
+      "description": "Terminal multiplexer",
+      "example": "tmux new -s work"
+    },
+    {
+      "category": "Utilities",
+      "name": "htop",
+      "binary": "htop",
+      "package": "htop",
+      "description": "Interactive process viewer",
+      "example": "htop"
+    },
+    {
+      "category": "Utilities",
+      "name": "tree",
+      "binary": "tree",
+      "package": "tree",
+      "description": "Show directory structure as a tree",
+      "example": "tree -L 2"
+    },
+    {
+      "category": "Utilities",
+      "name": "lsof",
+      "binary": "lsof",
+      "package": "lsof",
+      "description": "List open files and sockets",
+      "example": "lsof -i -P -n"
+    },
+    {
+      "category": "Utilities",
+      "name": "valgrind",
+      "binary": "valgrind",
+      "package": "valgrind",
+      "description": "Memory analysis and leak detection",
+      "example": "valgrind ./binary"
+    },
+    {
+      "category": "Utilities",
+      "name": "sysdig",
+      "binary": "sysdig",
+      "package": "sysdig",
+      "description": "Trace system calls with container context",
+      "example": "sysdig -c ./binary"
+    },
+    {
+      "category": "Utilities",
+      "name": "expect",
+      "binary": "expect",
+      "package": "expect",
+      "description": "Script interactive programs",
+      "example": "expect -c spawn.ssh.user.target"
+    },
+    {
+      "category": "Utilities",
+      "name": "autossh",
+      "binary": "autossh",
+      "package": "autossh",
+      "description": "Persistent SSH tunnels",
+      "example": "autossh -M 0 -N -L 8080:127.0.0.1:80 user@target"
+    },
+    {
+      "category": "Utilities",
+      "name": "mosh",
+      "binary": "mosh",
+      "package": "mosh",
+      "description": "Roaming SSH sessions",
+      "example": "mosh user@target"
+    },
+    {
+      "category": "Utilities",
+      "name": "telnet",
+      "binary": "telnet",
+      "package": "telnet",
+      "description": "Telnet client",
+      "example": "telnet target 23"
+    },
+    {
+      "category": "Utilities",
+      "name": "rsync",
+      "binary": "rsync",
+      "package": "rsync",
+      "description": "Incremental file transfer",
+      "example": "rsync -avz src dst"
+    },
+    {
+      "category": "Utilities",
+      "name": "rclone",
+      "binary": "rclone",
+      "package": "rclone",
+      "description": "Sync files to cloud storage",
+      "example": "rclone copy ./data remote:bucket"
+    },
+    {
+      "category": "Utilities",
+      "name": "restic",
+      "binary": "restic",
+      "package": "restic",
+      "description": "Encrypted deduplicated backups",
+      "example": "restic backup ./data"
+    },
+    {
+      "category": "Utilities",
+      "name": "borg",
+      "binary": "borg",
+      "package": "borgbackup",
+      "description": "Encrypted deduplicated backups",
+      "example": "borg create repo::archive ./data"
+    },
+    {
+      "category": "Utilities",
+      "name": "age",
+      "binary": "age",
+      "package": "age",
+      "description": "Simple file encryption",
+      "example": "age -r key.txt -o out.age file"
+    },
+    {
+      "category": "Utilities",
+      "name": "gpg",
+      "binary": "gpg",
+      "package": "gnupg",
+      "description": "OpenPGP encryption and signing",
+      "example": "gpg --encrypt -r user@example.com file"
+    },
+    {
+      "category": "Utilities",
+      "name": "shred",
+      "binary": "shred",
+      "package": "coreutils",
+      "description": "Overwrite a file irreversibly",
+      "example": "shred -v -n 3 -z secret.txt"
+    },
+    {
+      "category": "Utilities",
+      "name": "screen",
+      "binary": "screen",
+      "package": "screen",
+      "description": "Terminal multiplexer",
+      "example": "screen -S work"
+    },
+    {
+      "category": "Utilities",
+      "name": "btop",
+      "binary": "btop",
+      "package": "btop",
+      "description": "Resource monitor",
+      "example": "btop"
+    },
+    {
+      "category": "Utilities",
+      "name": "gping",
+      "binary": "gping",
+      "package": "gping",
+      "description": "Ping multiple hosts with a live graph",
+      "example": "gping host1 host2"
+    },
+    {
+      "category": "Utilities",
+      "name": "duf",
+      "binary": "duf",
+      "package": "duf",
+      "description": "Disk usage analyser",
+      "example": "duf -h"
+    },
+    {
+      "category": "Utilities",
+      "name": "ncdu",
+      "binary": "ncdu",
+      "package": "ncdu",
+      "description": "Disk usage browser",
+      "example": "ncdu /"
+    },
+    {
+      "category": "Utilities",
+      "name": "procs",
+      "binary": "procs",
+      "package": "procs",
+      "description": "Show process resources",
+      "example": "procs"
+    },
+    {
+      "category": "Utilities",
+      "name": "bandwhich",
+      "binary": "bandwhich",
+      "package": "bandwhich",
+      "description": "Show bandwidth usage by process",
+      "example": "bandwhich"
+    },
+    {
+      "category": "Utilities",
+      "name": "open-ct",
+      "binary": "open-ct",
+      "package": "open-ct",
+      "description": "Certificate transparency monitor",
+      "example": "open-ct --log -i target"
+    },
+    {
+      "category": "Utilities",
+      "name": "testssl.sh",
+      "binary": "testssl.sh",
+      "package": "testssl.sh",
+      "description": "TLS configuration analyser",
+      "example": "testssl.sh --quiet target"
+    },
+    {
+      "category": "Utilities",
+      "name": "sslscan",
+      "binary": "sslscan",
+      "package": "sslscan",
+      "description": "TLS scanner",
+      "example": "sslscan --no-colour target"
+    },
+    {
+      "category": "Utilities",
+      "name": "sslyze",
+      "binary": "sslyze",
+      "package": "pip:sslyze",
+      "description": "Detailed TLS analysis",
+      "example": "sslyze --regular target"
+    },
+    {
+      "category": "Utilities",
+      "name": "gnutls-cli",
+      "binary": "gnutls-cli",
+      "package": "gnutls-bin",
+      "description": "Command line TLS client",
+      "example": "gnutls-cli --insecure -p target 443"
+    },
+    {
+      "category": "Utilities",
+      "name": "openssl",
+      "binary": "openssl",
+      "package": "openssl",
+      "description": "Crypto and TLS toolkit",
+      "example": "openssl s_client -connect target:443"
+    },
+    {
+      "category": "Utilities",
+      "name": "unrar",
+      "binary": "unrar",
+      "package": "unrar",
+      "description": "Extract RAR archives",
+      "example": "unrar x file.rar"
+    },
+    {
+      "category": "Utilities",
+      "name": "p7zip",
+      "binary": "7z",
+      "package": "p7zip-full",
+      "description": "Extract many archive formats",
+      "example": "7z x archive.7z"
+    },
+    {
+      "category": "Utilities",
+      "name": "zstd",
+      "binary": "zstd",
+      "package": "zstd",
+      "description": "Modern compression",
+      "example": "zstd -d file.zst"
+    },
+    {
+      "category": "Utilities",
+      "name": "objcopy",
+      "binary": "objcopy",
+      "package": "binutils",
+      "description": "Copy and convert object file sections",
+      "example": "objcopy -O binary elf out.bin"
+    },
+    {
+      "category": "Utilities",
+      "name": "urh",
+      "binary": "urh",
+      "package": "urh",
+      "description": "Universal radio hacker for protocol analysis",
+      "example": "urh -f capture.pcapng"
+    },
+    {
+      "category": "Utilities",
+      "name": "wuzz",
+      "binary": "wuzz",
+      "package": "wuzz",
+      "description": "Interactive web fuzzing at the request level",
+      "example": "wuzz -c config.yaml"
+    },
+    {
+      "category": "Utilities",
+      "name": "rdiff-backup",
+      "binary": "rdiff-backup",
+      "package": "rdiff-backup",
+      "description": "Reverse differential backup utility",
+      "example": "rdiff-backup -r old new"
+    },
+    {
+      "category": "Utilities",
+      "name": "base64",
+      "binary": "base64",
+      "package": "coreutils",
+      "description": "Encode and decode base64",
+      "example": "base64 -w0 file"
+    },
+    {
+      "category": "Utilities",
+      "name": "sha256sum",
+      "binary": "sha256sum",
+      "package": "coreutils",
+      "description": "Hash a file with SHA-256",
+      "example": "sha256sum file"
+    },
+    {
+      "category": "Utilities",
+      "name": "hexdump",
+      "binary": "hexdump",
+      "package": "bsdextrautils",
+      "description": "Traditional hexadecimal dump",
+      "example": "hexdump -C file"
+    },
+    {
+      "category": "Utilities",
+      "name": "perl",
+      "binary": "perl",
+      "package": "perl",
+      "description": "One liner scripting language",
+      "example": "perl -e print 42"
+    },
+    {
+      "category": "Utilities",
+      "name": "python3",
+      "binary": "python3",
+      "package": "python3",
+      "description": "Interpreter for quick scripts",
+      "example": "python3 -c print(1)"
+    },
+    {
+      "category": "Cloud",
+      "name": "s3scanner",
+      "binary": "s3scanner",
+      "package": "s3scanner",
+      "description": "Find open S3 buckets",
+      "example": "s3scanner -bucket-file buckets.txt"
+    },
+    {
+      "category": "Cloud",
+      "name": "kubectl",
+      "binary": "kubectl",
+      "package": "kubernetes-client",
+      "description": "Control a Kubernetes cluster",
+      "example": "kubectl get pods -A"
+    },
+    {
+      "category": "Cloud",
+      "name": "kubesec",
+      "binary": "kubesec",
+      "package": "pip:kubesec",
+      "description": "Static analysis of Kubernetes manifests",
+      "example": "kubesec scan manifests"
+    },
+    {
+      "category": "Cloud",
+      "name": "prowler",
+      "binary": "prowler",
+      "package": "pip:prowler",
+      "description": "Cloud security assessment for AWS",
+      "example": "prowler aws --silent"
+    },
+    {
+      "category": "Cloud",
+      "name": "scoutsuite",
+      "binary": "scoutsuite",
+      "package": "scoutsuite",
+      "description": "Cloud security posture review",
+      "example": "scoutsuite aws"
+    },
+    {
+      "category": "Cloud",
+      "name": "kube-burner",
+      "binary": "kube-burner",
+      "package": "kube-burner",
+      "description": "Stress test Kubernetes clusters",
+      "example": "kube-burner init"
+    },
+    {
+      "category": "Cloud",
+      "name": "azure-cli",
+      "binary": "az",
+      "package": "azure-cli",
+      "description": "Microsoft Azure command line interface",
+      "example": "az account show"
+    },
+    {
+      "category": "Cloud",
+      "name": "gcloud",
+      "binary": "gcloud",
+      "package": "google-cloud-cli",
+      "description": "Google Cloud command line interface",
+      "example": "gcloud auth list"
+    },
+    {
+      "category": "OSINT",
+      "name": "sherlock",
+      "binary": "sherlock",
+      "package": "sherlock",
+      "description": "Find usernames across social platforms",
+      "example": "sherlock targetuser"
+    },
+    {
+      "category": "OSINT",
+      "name": "maigret",
+      "binary": "maigret",
+      "package": "pip:maigret",
+      "description": "Collect profiles by username across many sites",
+      "example": "maigret targetuser"
+    },
+    {
+      "category": "OSINT",
+      "name": "holehe",
+      "binary": "holehe",
+      "package": "pip:holehe",
+      "description": "Check where an email is registered",
+      "example": "holehe test@example.com"
+    },
+    {
+      "category": "OSINT",
+      "name": "h8mail",
+      "binary": "h8mail",
+      "package": "pip:h8mail",
+      "description": "Search leaked credentials for an email",
+      "example": "h8mail -t user@example.com"
+    },
+    {
+      "category": "OSINT",
+      "name": "phoneinfoga",
+      "binary": "phoneinfoga",
+      "package": "phoneinfoga",
+      "description": "Phone number OSINT and geolocation",
+      "example": "phoneinfoga scan -n number"
+    },
+    {
+      "category": "OSINT",
+      "name": "spiderfoot",
+      "binary": "spiderfoot",
+      "package": "spiderfoot",
+      "description": "OSINT automation framework",
+      "example": "spiderfoot -M example.com"
+    },
+    {
+      "category": "OSINT",
+      "name": "twint",
+      "binary": "twint",
+      "package": "twint",
+      "description": "Extract data from Twitter profiles",
+      "example": "twint user targetuser"
+    },
+    {
+      "category": "OSINT",
+      "name": "instabot",
+      "binary": "instabot",
+      "package": "instabot",
+      "description": "Collect Instagram profile data",
+      "example": "instabot user targetuser"
+    },
+    {
+      "category": "OSINT",
+      "name": "apollo",
+      "binary": "apollo",
+      "package": "apollo",
+      "description": "Query the Apollo people database",
+      "example": "apollo -u user@example.com"
+    },
+    {
+      "category": "OSINT",
+      "name": "censys",
+      "binary": "censys",
+      "package": "censys",
+      "description": "Search the Censys host and certificate database",
+      "example": "censys search target"
+    },
+    {
+      "category": "Forensics",
+      "name": "exiftool",
+      "binary": "exiftool",
+      "package": "libimage-exiftool-perl",
+      "description": "Read and write image metadata",
+      "example": "exiftool image.jpg"
+    },
+    {
+      "category": "Forensics",
+      "name": "strings",
+      "binary": "strings",
+      "package": "binutils",
+      "description": "Extract printable strings from binaries",
+      "example": "strings -n 6 binary"
+    },
+    {
+      "category": "Forensics",
+      "name": "xxd",
+      "binary": "xxd",
+      "package": "xxd",
+      "description": "Hex dump of a file",
+      "example": "xxd binary"
+    },
+    {
+      "category": "Forensics",
+      "name": "steghide",
+      "binary": "steghide",
+      "package": "steghide",
+      "description": "Steganography hiding and extraction",
+      "example": "steghide extract -sf image.jpg -p ''"
+    },
+    {
+      "category": "Forensics",
+      "name": "stegseek",
+      "binary": "stegseek",
+      "package": "stegseek",
+      "description": "Steganography cracking tool",
+      "example": "stegseek image.jpg"
+    },
+    {
+      "category": "Forensics",
+      "name": "ddrescue",
+      "binary": "ddrescue",
+      "package": "ddrescue",
+      "description": "Recover data from damaged media",
+      "example": "ddrescue -r image.raw out.img"
+    },
+    {
+      "category": "Credentials",
+      "name": "sshpass",
+      "binary": "sshpass",
+      "package": "sshpass",
+      "description": "Non interactive SSH password entry",
+      "example": "sshpass -p pass ssh user@target"
+    },
+    {
+      "category": "Credentials",
+      "name": "ldapsearch",
+      "binary": "ldapsearch",
+      "package": "ldap-utils",
+      "description": "Query an LDAP directory",
+      "example": "ldapsearch -x -H ldap://target -b dc=example,dc=com"
+    },
+    {
+      "category": "Credentials",
+      "name": "hashid",
+      "binary": "hashid",
+      "package": "hashid",
+      "description": "Identify hash types by identifier",
+      "example": "hashid hash.txt"
+    },
+    {
+      "category": "Credentials",
+      "name": "enum4linux",
+      "binary": "enum4linux",
+      "package": "enum4linux",
+      "description": "SMB and LDAP enumeration",
+      "example": "enum4linux target"
+    }
+  ]
+}

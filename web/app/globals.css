@@ -1,0 +1,534 @@
+:root {
+  --bg: #07090b;
+  --bg-raised: #0d1114;
+  --bg-panel: #10161a;
+  --line: #1d262c;
+  --line-bright: #2a373f;
+  --neon: #00ff9c;
+  --neon-dim: #00a866;
+  --cyan: #00d4ff;
+  --amber: #ff9f1c;
+  --red: #ff4d6d;
+  --violet: #b388ff;
+  --yellow: #ffd166;
+  --text: #c8d6dd;
+  --text-dim: #6b7d88;
+  --mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', 'Consolas', 'Liberation Mono', monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+/* -- scanline overlay --------------------------------------------------- */
+
+.scanlines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1000;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 255, 156, 0.03) 0px,
+    rgba(0, 255, 156, 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mix-blend-mode: screen;
+}
+
+/* -- layout -------------------------------------------------------------- */
+
+.shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.masthead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, #0b0f12 0%, var(--bg) 100%);
+  position: relative;
+  z-index: 20;
+  flex-shrink: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.brand-mark {
+  color: var(--neon);
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-shadow: 0 0 12px rgba(0, 255, 156, 0.55);
+  font-size: 16px;
+}
+
+.brand-version {
+  color: var(--text-dim);
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.masthead-status {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid var(--line-bright);
+  border-radius: 999px;
+  background: rgba(0, 255, 156, 0.05);
+  white-space: nowrap;
+}
+
+.status-pill .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--neon);
+  box-shadow: 0 0 8px var(--neon);
+}
+
+.status-pill.offline .dot {
+  background: var(--red);
+  box-shadow: 0 0 8px var(--red);
+}
+
+.status-pill.offline {
+  border-color: rgba(255, 77, 109, 0.4);
+  background: rgba(255, 77, 109, 0.06);
+}
+
+/* -- agent ribbon -------------------------------------------------------- */
+
+.ribbon {
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  background: var(--bg-raised);
+  position: relative;
+  z-index: 15;
+  flex-shrink: 0;
+  scrollbar-width: thin;
+}
+
+.agent-chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border: 1px solid var(--line-bright);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.015);
+  font-size: 11px;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.agent-chip .glyph {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.agent-chip .name {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.agent-chip .state {
+  color: var(--text-dim);
+  font-size: 10px;
+}
+
+.agent-chip.active {
+  background: rgba(0, 255, 156, 0.07);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+.agent-chip.done .state {
+  color: var(--neon-dim);
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 rgba(0, 255, 156, 0);
+  }
+  50% {
+    box-shadow: 0 0 14px rgba(0, 255, 156, 0.28);
+  }
+}
+
+/* -- main grid ----------------------------------------------------------- */
+
+.stage {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 1px;
+  background: var(--line);
+  min-height: 0;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  min-width: 0;
+  min-height: 0;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  background: var(--bg-raised);
+  flex-shrink: 0;
+}
+
+.panel-head .accent {
+  color: var(--neon);
+}
+
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.panel-body::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.panel-body::-webkit-scrollbar-thumb {
+  background: var(--line-bright);
+  border-radius: 4px;
+}
+
+/* -- terminal ------------------------------------------------------------ */
+
+.terminal-host {
+  height: 100%;
+  min-height: 220px;
+  background: transparent;
+}
+
+.terminal-host .xterm {
+  padding: 8px 10px;
+}
+
+.terminal-host .xterm-viewport {
+  background: transparent !important;
+}
+
+.terminal-host .xterm-viewport::-webkit-scrollbar {
+  width: 8px;
+}
+
+.terminal-host .xterm-viewport::-webkit-scrollbar-thumb {
+  background: var(--line-bright);
+  border-radius: 4px;
+}
+
+/* -- transcript ---------------------------------------------------------- */
+
+.log-line {
+  display: flex;
+  gap: 10px;
+  padding: 4px 12px;
+  border-left: 2px solid transparent;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.log-line:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.log-agent {
+  color: var(--neon);
+  flex-shrink: 0;
+  min-width: 74px;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+}
+
+.log-text {
+  color: var(--text);
+}
+
+.log-line.command .log-text {
+  color: var(--cyan);
+}
+
+.log-line.finding .log-text {
+  color: var(--yellow);
+}
+
+.log-line.error .log-text {
+  color: var(--red);
+}
+
+.log-line.system .log-text {
+  color: var(--text-dim);
+}
+
+/* -- plan ---------------------------------------------------------------- */
+
+.plan-step {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 12px;
+}
+
+.plan-step-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.plan-step-head:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.plan-toggle {
+  color: var(--text-dim);
+  font-size: 10px;
+  width: 10px;
+  transition: transform 150ms ease;
+}
+
+.plan-toggle.open {
+  transform: rotate(90deg);
+}
+
+.plan-badge {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  border: 1px solid var(--line-bright);
+  color: var(--text-dim);
+  letter-spacing: 0.5px;
+}
+
+.plan-badge.running {
+  color: var(--amber);
+  border-color: rgba(255, 159, 28, 0.45);
+}
+
+.plan-badge.done {
+  color: var(--neon);
+  border-color: rgba(0, 255, 156, 0.45);
+}
+
+.plan-badge.failed {
+  color: var(--red);
+  border-color: rgba(255, 77, 109, 0.45);
+}
+
+.plan-objective {
+  color: var(--text);
+  font-size: 12px;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plan-summary {
+  margin: 8px 0 0 26px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--line-bright);
+  background: rgba(0, 255, 156, 0.03);
+  color: var(--text-dim);
+  font-size: 11.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+/* -- composer ------------------------------------------------------------ */
+
+.composer {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--bg-raised);
+  flex-shrink: 0;
+}
+
+.composer input {
+  flex: 1;
+  background: #05080a;
+  border: 1px solid var(--line-bright);
+  border-radius: 4px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 9px 12px;
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.composer input:focus {
+  border-color: var(--neon);
+  box-shadow: 0 0 0 1px rgba(0, 255, 156, 0.25);
+}
+
+.composer input::placeholder {
+  color: #43545e;
+}
+
+.composer button {
+  background: rgba(0, 255, 156, 0.12);
+  border: 1px solid var(--neon);
+  color: var(--neon);
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 1px;
+  padding: 9px 18px;
+  cursor: pointer;
+  transition: background 160ms ease, box-shadow 160ms ease;
+}
+
+.composer button:hover:not(:disabled) {
+  background: rgba(0, 255, 156, 0.22);
+  box-shadow: 0 0 14px rgba(0, 255, 156, 0.3);
+}
+
+.composer button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.hint {
+  padding: 0 12px 8px;
+  font-size: 10px;
+  color: var(--text-dim);
+  background: var(--bg-raised);
+}
+
+/* -- matrix rain --------------------------------------------------------- */
+
+.matrix-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.16;
+}
+
+/* -- install prompt ------------------------------------------------------ */
+
+.install-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: rgba(0, 212, 255, 0.07);
+  border-bottom: 1px solid rgba(0, 212, 255, 0.28);
+  font-size: 11.5px;
+  color: var(--cyan);
+  flex-shrink: 0;
+}
+
+.install-banner button {
+  background: transparent;
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+
+.install-banner button.ghost {
+  border-color: transparent;
+  color: var(--text-dim);
+}
+
+/* -- responsive ---------------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .stage {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr auto;
+  }
+
+  .column.side {
+    max-height: 42vh;
+    border-top: 1px solid var(--line);
+  }
+
+  .masthead {
+    padding: 8px 12px;
+  }
+
+  .masthead-status {
+    gap: 8px;
+  }
+
+  .status-pill span.label {
+    display: none;
+  }
+}
+
+

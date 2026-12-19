@@ -1,0 +1,294 @@
+# Anonymous V1.5 tool corpus.
+# One tool per line: category|name|binary|package|description|example
+# `package` is an apt package name, or pip:<distribution> for PyPI installs.
+# `binary` is the executable invoked by the platform and counted by
+# `docker/install-tools.sh --verify`.
+Recon|amass|amass|amass|Active subdomain enumeration using DNS and API sources|amass enum -d example.com -o out.txt
+Recon|subfinder|subfinder|subfinder|Passive subdomain discovery across many sources|subfinder -d example.com -silent
+Recon|assetfinder|assetfinder|assetfinder|Passive subdomain discovery from threat intel feeds|assetfinder --subs-only example.com
+Recon|sublist3r|sublist3r|sublist3r|Subdomain enumeration over a large passive corpus|sublist3r -d example.com -t 50
+Recon|findomain|findomain|findomain|Fast subdomain discovery through certificate transparency|findomain -t example.com
+Recon|github-subdomains|github-subdomains|github-subdomains|Subdomains harvested from GitHub source code|github-subdomains -d example.com -t 5
+Recon|gotator|gotator|gotator|Subdomain collection from OSINT sources|gotator -sub example.com -depth 2
+Recon|dnsx|dnsx|dnsx|Resolve hosts and records at scale|dnsx -l hosts.txt -silent -resp
+Recon|shuffledns|shuffledns|shuffledns|Brute force subdomains against a resolver|shuffledns -d example.com -w wordlist.txt -silent
+Recon|puredns|puredns|puredns|Pure DNS subdomain bruteforcer|puredns bruteforce wordlist.txt example.com -w /tmp
+Recon|massdns|massdns|massdns|Massive parallel DNS resolver|massdns -r resolvers.txt -t A example.com
+Recon|fierce|fierce|fierce|Aggressive DNS enumeration and zone transfer|fierce -d example.com -t
+Recon|dnsrecon|dnsrecon|dnsrecon|DNS enumeration and zone transfer tester|dnsrecon -d example.com -n
+Recon|dnsenum|dnsenum|dnsenum|DNS enumeration with brute force and reverse lookups|dnsenum example.com
+Recon|dnsbrute|dnsbrute|dnsbrute|Parallel DNS subdomain bruteforcer|dnsbrute example.com
+Recon|theHarvester|theHarvester|theharvester|Email, hostname and IP harvesting|theHarvester -d example.com -b all
+Recon|recon-ng|recon-ng|recon-ng|Modular reconnaissance framework|recon-ng
+Recon|emailfinder|emailfinder|emailfinder|Email address harvesting from search engines|emailfinder -d example.com
+Recon|zgrab|zgrab|zgrab|High speed application layer scanner|zgrab https://target
+Scanning|nmap|nmap|nmap|Host discovery, port scanning and service detection|nmap -sV -sC -p- -T4 target
+Scanning|masscan|masscan|massscan|Fast asynchronous SYN port scanner|masscan -p1-65535 --rate 1000 target
+Scanning|unicornscan|unicornscan|unicornscan|High speed multi protocol scanner|unicornscan -sT -p 1-65535 target
+Scanning|zmap|zmap|zmap|Internet wide network scanner|zmap -p 80 -o out.txt 10.0.0.0/24
+Scanning|naabu|naabu|naabu|Fast port scanner with template support|naabu -host target -p - -silent
+Scanning|rustscan|rustscan|rustscan|Ultra fast port scanner|rustscan -a target -- -sV
+Scanning|hping3|hping3|hping3|Packet crafting and firewall testing|hping3 -c 100 -S -p 80 target
+Scanning|arp-scan|arp-scan|arp-scan|ARP layer host discovery|arp-scan -localnet
+Scanning|netdiscover|netdiscover|netdiscover|Active ARP and ICMP host discovery|netdiscover -r 10.0.0.0/24
+Scanning|arpwatch|arpwatch|arpwatch|Watch ARP traffic for address changes|arpwatch -i eth0
+Scanning|tcpdump|tcpdump|tcpdump|Packet capture from the wire|tcpdump -i eth0 -w capture.pcap
+Scanning|tshark|tshark|tshark|Command line packet analysis|tshark -r capture.pcap -Y http
+Scanning|wireshark|wireshark|wireshark|Graphical packet analysis suite|wireshark
+Scanning|ettercap|ettercap|ettercap|MITM attack suite for local networks|ettercap -T -i eth0 -M arp
+Scanning|bettercap|bettercap|bettercap|Modern MITM, sniffing and spoofing framework|bettercap -eval net.probe.on
+Scanning|nping|nping|nping|Packet generation with a friendly syntax|nping -c 100 target
+Web|nikto|nikto|nikto|Web server vulnerability scanner|nikto -h https://target -Tuning 123b
+Web|whatweb|whatweb|whatweb|Website fingerprinting and technology detection|whatweb -a 3 https://target
+Web|wafw00f|wafw00f|wafw00f|Web application firewall fingerprinting|wafw00f -a https://target
+Web|gobuster|gobuster|gobuster|Directory and file brute forcing|gobuster dir -u https://target -w wordlist.txt
+Web|dirb|dirb|dirb|Web directory brute forcing|dirb https://target wordlist.txt
+Web|dirbuster|dirbuster|dirbuster|Web content discovery|dirbuster -u https://target -w wordlist.txt
+Web|feroxbuster|feroxbuster|feroxbuster|Recursive content discovery|feroxbuster -u https://target -w wordlist.txt
+Web|ffuf|ffuf|ffuf|Fast web fuzzer written in Go|ffuf -u https://target/FUZZ -w wordlist.txt
+Web|wfuzz|wfuzz|wfuzz|Web application fuzzer|wfuzz -u https://target/FUZZ -w wordlist.txt
+Web|katana|katana|katana|Next generation web crawler|katana -u https://target -d 3 -jc
+Web|gau|gau|gau|Collect known URLs from many public sources|gau --subs example.com
+Web|gauplus|gauplus|gauplus|Fetch archived URLs from wayback and commoncrawl|gauplus -u example.com
+Web|waybackurls|waybackurls|waybackurls|Fetch URLs from the Wayback Machine|waybackurls example.com
+Web|waymore|waymore|waymore|Collect URLs from multiple archives and sources|waymore -d example.com
+Web|urlfinder|urlfinder|urlfinder|Endpoint discovery from many sources|urlfinder -d example.com
+Web|unfurl|unfurl|unfurl|Extract URLs and addresses from messy data|unfurl https://target/a?b=1
+Web|gospider|gospider|gospider|Fast web spider that finds endpoints|gospider -s https://target -d 2
+Web|hakrawler|hakrawler|hakrawler|Web crawler and endpoint discovery|hakrawler -url https://target -subs
+Web|httpx|httpx|httpx|Fast HTTP probe reporting title and technology|httpx -l hosts.txt -silent -title -tech-detect
+Web|nuclei|nuclei|nuclei|Template driven vulnerability scanner|nuclei -l hosts.txt -severity critical
+Web|jaeles|jaeles|jaeles|Signature based web vulnerability scanner|jaeles scan -U https://target
+Web|dalfox|dalfox|dalfox|XSS analysis and exploitation framework|dalfox url https://target q=1
+Web|commix|commix|commix|Automated command injection tool|commix -u https://target/?q=1 --batch
+Web|sqlmap|sqlmap|sqlmap|Automated SQL injection tool|sqlmap -u https://target/?id=1 --batch --dump
+Web|xsser|xsser|xsser|Cross site scripting testing tool|xsser -u https://target/?q=1
+Web|wapiti|wapiti|wapiti|Web application vulnerability scanner|wapiti -u https://target
+Web|skipfish|skipfish|skipfish|Web application crawler and fuzzer|skipfish -o https://target
+Web|w3af|w3af|w3af|Web application attack and audit framework|w3af -t http://target
+Web|zaproxy|zaproxy|zaproxy|Web application proxy and scanner|zaproxy -cmd -quickurl https://target
+Web|burpsuite|burpsuite|burpsuite|Web vulnerability scanner and proxy|burpsuite --unrestricted
+Web|joomscan|joomscan|joomscan|Joomla vulnerability scanner|joomscan -u https://target
+Web|droopescan|droopescan|droopescan|WordPress plugin scanner|droopescan scan -u https://target
+Web|wpscan|wpscan|wpscan|WordPress vulnerability scanner|wpscan --url https://target --enumerate
+Web|cmsmap|cmsmap|cmsmap|CMS fingerprinting through error messages|cmsmap -u https://target
+Web|cmseek|cmseek|cmseek|CMS and application scanner|cmseek -u https://target
+Web|arachni|arachni|arachni|Ruby web application scanner|arachni -u https://target
+Web|cmsdumper|cmsdumper|cmsdumper|Dump CMS details from a live target|cmsdumper -u https://target
+Web|pastenum|pastenum|pastenum|Historic subdomains and URLs from archives|pastenum -d example.com
+Web|interactsh|interactsh-client|pip:interactsh-client|Out of band interaction callback server|interactsh-client -json
+Web|curl|curl|curl|Transfer data with a URL|curl -sSL https://target
+Web|wget|wget|wget|Download content from a URL|wget -qO- https://target
+Web|httpie|http|httpie|HTTP client with a friendly syntax|http GET https://target
+
+Scanning|scapy|scapy|scapy|Packet manipulation and crafting library|scapy -c sr1(IP(dst=target)/ICMP())
+Scanning|nemesis|nemesis|nemesis|Craft arbitrary network packets|nemesis tcp -s 0-65535 -p 0-255
+Scanning|arp|arp|net-tools|Inspect the local ARP cache|arp -a
+
+Exploitation|amap|amap|amap|UDP service mapping and port scanning|amap -u -b 666 target
+Exploitation|msfconsole|msfconsole|metasploit-framework|Metasploit exploitation framework console|msfconsole -q -x use.multi.handler
+Exploitation|msfvenom|msfvenom|metasploit-framework|Payload and shellcode generator|msfvenom -p windows/x64/shell_reverse_tcp LHOST=ip
+Exploitation|msfdb|msfdb|metasploit-framework|Manage and update the Metasploit database|msfdb update
+Exploitation|searchsploit|searchsploit|exploitdb|Search the Exploit Database offline|searchsploit apache 2.4
+Exploitation|beef|beef|beef|Browser exploitation framework|beef
+Exploitation|beef-xss|beef-xss|beef-xss|Browser exploitation and XSS payload delivery|beef-xss
+Exploitation|responder|responder|responder|LLMNR, NBT-NS and MDNS poisoner|responder -I eth0 -i 10
+Exploitation|mitmproxy|mitmproxy|mitmproxy|Interactive HTTPS proxy for interception|mitmproxy -p 8080
+Exploitation|sslstrip|sslstrip|sslstrip|SSL stripping attack tool|sslstrip -l 8080
+Exploitation|sslh|sslh|sslh|Protocol multiplexing redirector|sslh -F 443 -p 80 target
+Exploitation|chisel|chisel|pip:chisel|TCP tunnel over HTTP with SOCKS support|chisel client target:8080 R:socks
+Exploitation|ligolo-ng|ligolo-proxy|ligolo-ng|Tunnel traffic through a proxy with TUN support|ligolo-proxy -selfcert -target target
+Exploitation|pwncat|pwncat|pip:pwncat|Reverse and bind shell with TLS support|pwncat -l 443 -h target
+Exploitation|socat|socat|socat|Relay data between two endpoints|socat TCP-LISTEN:443,fork TCP:target:80
+Exploitation|netexec|netexec|pip:netexec|Remote execution and credential testing over AD|netexec -u admin -p pass target
+Exploitation|crackmapexec|crackmapexec|crackmapexec|Legacy Active Directory auditing|crackmapexec -u admin -p pass target
+Exploitation|evil-winrm|evil-winrm|pip:evil-winrm|WinRM client for lateral movement|evil-winrm -i target -u user -p pass
+Exploitation|impacket-smbclient|impacket-smbclient|pip:impacket|SMB client spanning many protocol versions|impacket-smbclient -target-ip target
+Exploitation|impacket-secretsdump|impacket-secretsdump|pip:impacket|Dump hashes and secrets from Active Directory|impacket-secretsdump -target target
+Exploitation|impacket-psexec|impacket-psexec|pip:impacket|Remote execution over SMB named pipes|impacket-psexec -target target
+Exploitation|smbmap|smbmap|smbmap|Map SMB shares on a host|smbmap -H target
+Exploitation|smbclient|smbclient|smbclient|Command line SMB client|smbclient -L //target -N
+Exploitation|rpcclient|rpcclient|smbclient|SMB and RPC client|rpcclient -U admin -N target
+Credentials|hydra|hydra|hydra|Online brute force against many protocols|hydra -l admin -P pass.txt ssh://target
+Credentials|medusa|medusa|medusa|Parallel network login cracker|medusa -h target -U admin -P pass.txt -M ssh
+Credentials|ncrack|ncrack|ncrack|Authentication cracker with a scripting engine|ncrack -p 22 -U admin -P pass.txt target
+Credentials|patator|patator|patator|Brute force every service|patator ssh://target login=admin password=FILE0
+Credentials|hashcat|hashcat|hashcat|Advanced hash cracking with GPU support|hashcat -m 0 -a 0 hashes.txt wordlist.txt
+Credentials|john|john|john|John the Ripper password cracker|john --wordlist=wordlist.txt hashes.txt
+Credentials|crunch|crunch|crunch|Generate custom wordlists|crunch -t 26 -p 3 -o wordlist.txt
+Credentials|hash-identifier|hash-identifier|hash-identifier|Identify the type of a hash|hash-identifier hash.txt
+Credentials|cewl|cewl|cewl|Custom wordlist generator from a web page|cewl -d 3 https://target -w out.txt
+PostExploit|bloodhound-python|bloodhound-python|pip:bloodhound|Collect Active Directory graph data|bloodhound-python -d example.com -u user
+PostExploit|certipy-ad|certipy-ad|pip:certipy-ad|Enumerate and abuse Active Directory certificate services|certipy-ad find -u user -p pass -d example.com
+PostExploit|sshuttle|sshuttle|sshuttle|Route traffic through a remote host over SSH|sshuttle -r user@target 0/0
+PostExploit|iodine|iodine|iodine|DNS tunnel for covert traffic|iodine -f -r -P 53 tunnel.example.com
+PostExploit|dnscat2|dnscat2|pip:dnscat2|DNS command and control channel|dnscat2 --dns server=target
+PostExploit|proxychains|proxychains4|proxychains|Route traffic through SOCKS proxies|proxychains4 curl https://target
+PostExploit|pivot|pivot|pip:pivot|Pivot through a compromised host|pivot -t target
+Wireless|aircrack-ng|aircrack-ng|aircrack-ng|Wireless network security suite|aircrack-ng -w wordlist.txt capture.cap
+Wireless|wifite|wifite|wifite|Automated wireless auditing suite|wifite -i wlan0
+Wireless|airmon-ng|airmon-ng|airmon-ng|Put a wireless interface into monitor mode|airmon-ng start wlan0
+Wireless|airodump-ng|airodump-ng|aircrack-ng|Capture wireless traffic and handshakes|airodump-ng -i wlan0
+Wireless|wifiphisher|wifiphisher|wifiphisher|Evil twin access point and deauthentication|wifiphisher -i wlan0
+Wireless|reaver|reaver|reaver|Brute force WPS PINs|reaver -i wlan0 -b bssid
+Wireless|pixiewps|pixiewps|pixiewps|Recover WPS PINs from handshake data|pixiewps -d wlan0 -s
+Wireless|hcxpcapngtool|hcxpcapngtool|hcxtools|Convert capture files for hashcat|hcxpcapngtool -i capture.pcapng -o out.hc22000
+Wireless|hcxhashtool|hcxhashtool|hcxtools|Manage and filter PMKID and handshake hashes|hcxhashtool --all -o out.hc22000
+Wireless|cowpatty|cowpatty|cowpatty|Offline WPA handshake cracker|cowpatty -f capture.cap -w wordlist.txt
+Wireless|eaphammer|eaphammer|eaphammer|Perform EAP handshake testing|eaphammer -i eth0
+Wireless|mdk3|mdk3|mdk3|Test 802.11 authentication and injection|mdk3 wlan0
+Wireless|mdk4|mdk4|mdk4|Test 802.11 packet injection|mdk4 wlan0 -v 3
+Wireless|airgeddon|airgeddon|airgeddon|Automated wireless auditing with evil twin support|airgeddon wlan0
+Wireless|fern-wifi-cracker|fern-wifi-cracker|fern-wifi-cracker|Wireless cracking suite with a GUI|fern-wifi-cracker
+Wireless|kismet|kismet|kismet|Wireless sniffing and spectrum survey|kismet -c 11
+Wireless|airframe|airframe|airframe|Wireless frame injector and cracker|airframe -j target -s
+Wireless|pktmon|pktmon|pktmon|Windows style packet monitoring on Linux|pktmon start
+Forensics|volatility3|vol3|volatility3|Memory forensics framework|vol -f memory.raw windows.info
+Forensics|foremost|foremost|foremost|Carve files out of a disk image|foremost -t all -i image.raw -o out
+Forensics|scalpel|scalpel|scalpel|File carving with a signature set|scalpel -t doc -o out image.raw
+Forensics|testdisk|testdisk|testdisk|Recover partitions from damaged media|testdisk /list
+Forensics|binwalk|binwalk|binwalk|Extract and analyse embedded files|binwalk firmware.bin
+Forensics|bulk_extractor|bulk_extractor|bulk-extractor|Carve artifacts from bulk data|bulk_extractor -o out image.raw
+Forensics|hashdeep|hashdeep|hashdeep|Mass file hashing against known sets|hashdeep image.raw
+Forensics|sleuthkit|sleuthkit|sleuthkit|File system analysis toolkit|fls -r image.raw
+Forensics|yara|yara|yara|Pattern matching on files|yara -r ./samples rules.yar
+Forensics|capa|capa|pip:capa|Identify capabilities inside a binary|capa binary
+Forensics|floss|floss|pip:flare-floss|Extract obfuscated strings from binaries|floss binary
+Forensics|malduck|malduck|pip:malduck|Identify and unpack malware samples|malduck --scan samples
+Forensics|ssdeep|ssdeep|ssdeep|Fuzzy hashing for near duplicate files|ssdeep -h hash1 hash2
+Reverse|radare2|r2|radare2|Reverse engineering framework|r2 -d binary
+Reverse|rizin|rizin|rizin|Reverse engineering framework|rizin -d binary
+Reverse|ghidra|ghidra|ghidra|Static analysis suite for binaries|ghidra
+Reverse|gdb|gdb|gdb|GNU debugger|gdb -ex info.functions binary
+Reverse|ltrace|ltrace|ltrace|Trace library calls|ltrace ./binary
+Reverse|strace|strace|strace|Trace system calls|strace -f ./binary
+Reverse|objdump|objdump|binutils|Disassemble object files|objdump -d binary
+Reverse|readelf|readelf|binutils|Inspect ELF headers and sections|readelf -a binary
+Reverse|nm|nm|binutils|List symbols from an object file|nm -D binary
+Reverse|checksec|checksec|pip:checksec|Report the security properties of a binary|checksec --file=binary
+Reverse|jadx|jadx|jadx|Decompile Android APKs to Java|jadx app.apk
+Reverse|apktool|apktool|apktool|Disassemble and rebuild Android APKs|apktool d app.apk -o out
+Reverse|frida-ps|frida-ps|pip:frida-tools|List processes on a device|frida-ps -U
+Reverse|objection|objection|pip:objection|Instrument and explore mobile applications|objection -g com.example.app explore
+Reverse|androguard|androguard|pip:androguard|Static and dynamic analysis of APKs|androguard analyze app.apk
+Reverse|pdbparse|pdbparse|pip:pdbparse|Extract symbols from Windows PDB files|pdbparse file.pdb
+Reverse|readpe|readpe|pip:readpe|Read and summarise PE headers|readpe file.exe
+Fuzzing|radamsa|radamsa|radamsa|Generic fuzzing with random mutations|radamsa --seed 1 -o out in
+Fuzzing|boofuzz|boofuzz|pip:boofuzz|Network protocol fuzzing|boofuzz -c config.yaml
+Fuzzing|honggfuzz|honggfuzz|honggfuzz|Feedback driven fuzzing engine|honggfuzz -i in -o out -- ./target
+Fuzzing|afl-fuzz|afl-fuzz|afl-fuzz|Coverage guided fuzzing|afl-fuzz -i in -o out -- ./target
+Fuzzing|zzuf|zuf|zuf|Simple file mutation fuzzer|zuf -i 1000 input.bin
+Fuzzing|peach|peach|peach|Model based fuzzing|peach -c config.xml
+Fuzzing|trapfuzzer|trapfuzzer|trapfuzzer|Fuzz targets through a trap handler|trapfuzzer ./target
+Fuzzing|withered|withered|withered|Protocol mutation fuzzer|withered -f config.yaml
+Web3|slither|slither|pip:slither-analyzer|Solidity static analysis|slither contract.sol
+Web3|mythril|mythril|pip:mythril|Smart contract vulnerability analysis|mythril analyze contract.sol
+Web3|echidna|echidna|echidna|Property based fuzzing for EVM contracts|echidna contract.sol
+Web3|crytic-compile|crytic-compile|pip:crytic-compile|Compile Solidity projects for analysis|crytic-compile contract.sol
+Web3|solc|solc|solidity|Compile Solidity source code|solc contract.sol
+Web3|panoramix|panoramix|pip:panoramix|Decompile EVM bytecode to pseudo code|panoramix contract.hex
+Web3|heimdall|heimdall|pip:heimdall|ABI and source decoding for Ethereum|heimdall decode 0xdeadbeef
+Web3|foundry|forge|pip:foundry|Foundry smart contract toolchain|forge build
+Web3|vyper|vyper|pip:vyper|The Vyper smart contract compiler|vyper -f abi contract.vy
+Cloud|awscli|aws|awscli|AWS command line interface|aws sts get-caller-identity
+Cloud|cloud_enum|cloud_enum|cloud_enum|Enumerate cloud storage buckets|cloud_enum -k keys.txt
+Cloud|bucket_finder|bucket_finder|bucket-finder|Find open cloud buckets from a wordlist|bucket_finder domains.txt
+Network|nc|nc|netcat-openbsd|Read and write data over a socket|nc -nv target 4444
+Network|dig|dig|dnsutils|Query DNS records|dig target ANY
+Network|host|host|dnsutils|DNS lookup utility|host -a target
+Network|whois|whois|whois|Query domain registration records|whois example.com
+Network|traceroute|traceroute|traceroute|Trace the network path to a host|traceroute target
+Network|mtr|mtr|mtr|Combined traceroute and ping|mtr -rw target
+Network|iperf3|iperf3|iperf3|Measure network throughput|iperf3 -c target
+Network|netstat|netstat|net-tools|Show network connections|netstat -tulpn
+Network|snmpwalk|snmpwalk|snmp|SNMP query walker|snmpwalk -v2c -c public target
+Network|speedtest-cli|speedtest-cli|speedtest-cli|Measure internet bandwidth|speedtest-cli
+Network|tcpreplay|tcpreplay|tcpreplay|Replay captured network traffic|tcpreplay -i eth0 capture.pcap
+Network|ping|ping|iputils-ping|Check reachability with ICMP|ping -c 4 target
+Network|ethtool|ethtool|ethtool|Inspect and tune network interfaces|ethtool eth0
+Network|nstat|nstat|net-tools|Show network statistics|nstat -az
+Network|ss|ss|iproute2|Show socket statistics|ss -tulpn
+Network|ip|ip|iproute2|Configure and inspect network interfaces|ip addr show
+Network|arping|arping|iputils-arping|Discover hosts using ARP|arping -c 3 target
+Network|tcpflow|tcpflow|tcpflow|Read and write network streams|tcpflow -r capture.pcap
+Network|dsniff|dsniff|dsniff|ARP spoofing and credential sniffing|dsniff -i eth0
+Utilities|jq|jq|jq|Command line JSON processor|jq . data.json
+Utilities|yq|yq|yq|Command line YAML processor|yq . config.yaml
+Utilities|bat|bat|bat|Syntax highlighted cat replacement|bat main.py
+Utilities|exa|exa|exa|Modern ls replacement|exa -la
+Utilities|fd|fd|fd-find|Fast find alternative|fd -e py
+Utilities|rg|rg|ripgrep|Recursively search file contents|rg pattern .
+Utilities|fzf|fzf|fzf|Command line fuzzy finder|fzf
+Utilities|tmux|tmux|tmux|Terminal multiplexer|tmux new -s work
+Utilities|htop|htop|htop|Interactive process viewer|htop
+Utilities|tree|tree|tree|Show directory structure as a tree|tree -L 2
+Utilities|lsof|lsof|lsof|List open files and sockets|lsof -i -P -n
+Utilities|valgrind|valgrind|valgrind|Memory analysis and leak detection|valgrind ./binary
+Utilities|sysdig|sysdig|sysdig|Trace system calls with container context|sysdig -c ./binary
+Utilities|expect|expect|expect|Script interactive programs|expect -c spawn.ssh.user.target
+Utilities|autossh|autossh|autossh|Persistent SSH tunnels|autossh -M 0 -N -L 8080:127.0.0.1:80 user@target
+Utilities|mosh|mosh|mosh|Roaming SSH sessions|mosh user@target
+Utilities|telnet|telnet|telnet|Telnet client|telnet target 23
+Utilities|rsync|rsync|rsync|Incremental file transfer|rsync -avz src dst
+Utilities|rclone|rclone|rclone|Sync files to cloud storage|rclone copy ./data remote:bucket
+Utilities|restic|restic|restic|Encrypted deduplicated backups|restic backup ./data
+Utilities|borg|borg|borgbackup|Encrypted deduplicated backups|borg create repo::archive ./data
+Utilities|age|age|age|Simple file encryption|age -r key.txt -o out.age file
+Utilities|gpg|gpg|gnupg|OpenPGP encryption and signing|gpg --encrypt -r user@example.com file
+Utilities|shred|shred|coreutils|Overwrite a file irreversibly|shred -v -n 3 -z secret.txt
+Utilities|screen|screen|screen|Terminal multiplexer|screen -S work
+Utilities|btop|btop|btop|Resource monitor|btop
+Utilities|gping|gping|gping|Ping multiple hosts with a live graph|gping host1 host2
+Utilities|duf|duf|duf|Disk usage analyser|duf -h
+Utilities|ncdu|ncdu|ncdu|Disk usage browser|ncdu /
+Utilities|procs|procs|procs|Show process resources|procs
+Utilities|bandwhich|bandwhich|bandwhich|Show bandwidth usage by process|bandwhich
+Utilities|open-ct|open-ct|open-ct|Certificate transparency monitor|open-ct --log -i target
+Utilities|testssl.sh|testssl.sh|testssl.sh|TLS configuration analyser|testssl.sh --quiet target
+Utilities|sslscan|sslscan|sslscan|TLS scanner|sslscan --no-colour target
+Utilities|sslyze|sslyze|pip:sslyze|Detailed TLS analysis|sslyze --regular target
+Utilities|gnutls-cli|gnutls-cli|gnutls-bin|Command line TLS client|gnutls-cli --insecure -p target 443
+Utilities|openssl|openssl|openssl|Crypto and TLS toolkit|openssl s_client -connect target:443
+Utilities|unrar|unrar|unrar|Extract RAR archives|unrar x file.rar
+Utilities|p7zip|7z|p7zip-full|Extract many archive formats|7z x archive.7z
+Utilities|zstd|zstd|zstd|Modern compression|zstd -d file.zst
+Utilities|objcopy|objcopy|binutils|Copy and convert object file sections|objcopy -O binary elf out.bin
+Utilities|urh|urh|urh|Universal radio hacker for protocol analysis|urh -f capture.pcapng
+Utilities|wuzz|wuzz|wuzz|Interactive web fuzzing at the request level|wuzz -c config.yaml
+Utilities|rdiff-backup|rdiff-backup|rdiff-backup|Reverse differential backup utility|rdiff-backup -r old new
+Utilities|base64|base64|coreutils|Encode and decode base64|base64 -w0 file
+Utilities|sha256sum|sha256sum|coreutils|Hash a file with SHA-256|sha256sum file
+Utilities|hexdump|hexdump|bsdextrautils|Traditional hexadecimal dump|hexdump -C file
+Utilities|perl|perl|perl|One liner scripting language|perl -e print 42
+Utilities|python3|python3|python3|Interpreter for quick scripts|python3 -c print(1)
+
+Cloud|s3scanner|s3scanner|s3scanner|Find open S3 buckets|s3scanner -bucket-file buckets.txt
+Cloud|kubectl|kubectl|kubernetes-client|Control a Kubernetes cluster|kubectl get pods -A
+Cloud|kubesec|kubesec|pip:kubesec|Static analysis of Kubernetes manifests|kubesec scan manifests
+Cloud|prowler|prowler|pip:prowler|Cloud security assessment for AWS|prowler aws --silent
+Cloud|scoutsuite|scoutsuite|scoutsuite|Cloud security posture review|scoutsuite aws
+Cloud|kube-burner|kube-burner|kube-burner|Stress test Kubernetes clusters|kube-burner init
+Cloud|azure-cli|az|azure-cli|Microsoft Azure command line interface|az account show
+Cloud|gcloud|gcloud|google-cloud-cli|Google Cloud command line interface|gcloud auth list
+OSINT|sherlock|sherlock|sherlock|Find usernames across social platforms|sherlock targetuser
+OSINT|maigret|maigret|pip:maigret|Collect profiles by username across many sites|maigret targetuser
+OSINT|holehe|holehe|pip:holehe|Check where an email is registered|holehe test@example.com
+OSINT|h8mail|h8mail|pip:h8mail|Search leaked credentials for an email|h8mail -t user@example.com
+OSINT|phoneinfoga|phoneinfoga|phoneinfoga|Phone number OSINT and geolocation|phoneinfoga scan -n number
+OSINT|spiderfoot|spiderfoot|spiderfoot|OSINT automation framework|spiderfoot -M example.com
+OSINT|twint|twint|twint|Extract data from Twitter profiles|twint user targetuser
+OSINT|instabot|instabot|instabot|Collect Instagram profile data|instabot user targetuser
+OSINT|apollo|apollo|apollo|Query the Apollo people database|apollo -u user@example.com
+OSINT|censys|censys|censys|Search the Censys host and certificate database|censys search target
+
+Forensics|exiftool|exiftool|libimage-exiftool-perl|Read and write image metadata|exiftool image.jpg
+Forensics|strings|strings|binutils|Extract printable strings from binaries|strings -n 6 binary
+Forensics|xxd|xxd|xxd|Hex dump of a file|xxd binary
+Forensics|steghide|steghide|steghide|Steganography hiding and extraction|steghide extract -sf image.jpg -p ''
+Forensics|stegseek|stegseek|stegseek|Steganography cracking tool|stegseek image.jpg
+Forensics|ddrescue|ddrescue|ddrescue|Recover data from damaged media|ddrescue -r image.raw out.img
+
+Credentials|sshpass|sshpass|sshpass|Non interactive SSH password entry|sshpass -p pass ssh user@target
+Credentials|ldapsearch|ldapsearch|ldap-utils|Query an LDAP directory|ldapsearch -x -H ldap://target -b dc=example,dc=com
+Credentials|hashid|hashid|hashid|Identify hash types by identifier|hashid hash.txt
+Credentials|enum4linux|enum4linux|enum4linux|SMB and LDAP enumeration|enum4linux target

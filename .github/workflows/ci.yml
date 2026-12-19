@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Check the tool manifest is current
+        run: |
+          python scripts/build_manifest.py
+          git diff --exit-code app/tools/manifest.json
+
+      - name: Compile
+        run: python -m compileall -q app scripts
+
+      - name: Test
+        run: pytest -q
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        working-directory: web
+        run: npm ci --no-audit --no-fund
+
+      - name: Type check
+        working-directory: web
+        run: npx tsc --noEmit
+
+      - name: Build the PWA
+        working-directory: web
+        run: |
+          node scripts/make-icons.mjs
+          npm run export
+
+      - name: Upload the bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: anon15-web
+          path: web/out
+          retention-days: 7
+
+  container:
+    name: Container
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker build -f docker/Dockerfile -t anonymous-v15:ci .
+
+      - name: Verify the tool corpus
+        run: |
+          docker run --rm --entrypoint /opt/anon15/docker/install-tools.sh anonymous-v15:ci --verify
+
+      - name: Smoke test the API
+        run: |
+          docker run -d --name anon15-ci -p 8000:8000 anonymous-v15:ci
+          for _ in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/health >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8000/health
+          curl -fsS http://127.0.0.1:8000/api/status | head -c 400
+          echo
+          docker rm -f anon15-ci

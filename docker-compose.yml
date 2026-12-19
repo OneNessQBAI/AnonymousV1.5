@@ -1,0 +1,41 @@
+services:
+  anon15:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: anonymous-v15:latest
+    container_name: anonymous-v15
+    ports:
+      - "8000:8000"
+      - "11434:11434"
+    environment:
+      APP_NAME: "Anonymous V1.5"
+      APP_VERSION: "1.5.0"
+      OLLAMA_BASE_URL: "http://127.0.0.1:11434/v1"
+      OLLAMA_MODEL: "hf.co/Null-Guard/Qwen3-0.6B-Uncensored-GGUF:Q4_K_M"
+      WORK_ROOT: "/work"
+      DB_PATH: "/data/anonymous_v15.db"
+      LOG_LEVEL: "info"
+    volumes:
+      - anon15-work:/work
+      - anon15-data:/data
+      - anon15-models:/root/.ollama
+    # Raw sockets and packet capture need elevated capabilities.
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+      - SYS_PTRACE
+    security_opt:
+      - seccomp:unconfined
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+volumes:
+  anon15-work:
+  anon15-data:
+  anon15-models:

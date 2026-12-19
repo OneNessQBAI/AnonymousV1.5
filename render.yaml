@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: anonymous-v15
+    runtime: docker
+    dockerfilePath: ./docker/Dockerfile
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: APP_NAME
+        value: Anonymous V1.5
+      - key: APP_VERSION
+        value: 1.5.0
+      - key: OLLAMA_BASE_URL
+        value: http://127.0.0.1:11434/v1
+      - key: OLLAMA_MODEL
+        value: hf.co/Null-Guard/Qwen3-0.6B-Uncensored-GGUF:Q4_K_M
+      - key: WORK_ROOT
+        value: /work
+      - key: DB_PATH
+        value: /data/anonymous_v15.db
+      - key: LOG_LEVEL
+        value: info
+      - key: CORS_ORIGINS
+        value: "*"
+    disk:
+      name: anon15-data
+      mountPath: /data
+      sizeGB: 2
