@@ -1,3 +1,9 @@
+
+
+<img width="1672" height="941" alt="Anonymous V1 5 Cybersecurity Command Centre" src="https://github.com/user-attachments/assets/f90df106-bc41-46d7-addd-a1719ce0ddcb" />
+
+
+
 # Anonymous V1.5
 
 An autonomous offensive-security agent platform. A **Captain** plans the
