@@ -1127,10 +1127,21 @@ class Captain:
     def _status_from_db(self, task_id: str) -> dict[str, Any]:
         """Rebuild a mission's shape from the database after a restart."""
 
+        stored: dict[str, str] = {}
         with session_scope() as session:
             task = session.get(Task, task_id)
+            if task is not None:
+                # The values are read while the session is open, for the same
+                # reason as in the console context: a row that is read after
+                # its session is closed is detached, and a detached row asked
+                # for its plan raises an error that takes the status down.
+                stored = {
+                    "plan": task.plan or "[]",
+                    "status": task.status or "unknown",
+                    "objective": task.objective or "",
+                }
 
-        if task is None:
+        if not stored:
             return {
                 "task_id": task_id,
                 "objective": "",
@@ -1146,23 +1157,23 @@ class Captain:
                 "sentence": "I have no mission with that id.",
             }
 
-        plan = Plan.from_json(task.plan)
+        plan = Plan.from_json(stored["plan"])
         done = sum(
             1 for step in plan.steps if step.status in {"done", "failed", "timeout"}
         )
         if plan.steps:
             sentence = (
-                f"Mission is {task.status} with {done}/{len(plan.steps)} steps "
+                f"Mission is {stored['status']} with {done}/{len(plan.steps)} steps "
                 "accounted for in the stored plan."
             )
         else:
-            sentence = f"Mission is {task.status}; no plan was recorded for it."
+            sentence = f"Mission is {stored['status']}; no plan was recorded for it."
 
         return {
             "task_id": task_id,
-            "objective": task.objective,
+            "objective": stored["objective"],
             "scope": "",
-            "phase": task.status,
+            "phase": stored["status"],
             "elapsed": 0.0,
             "total": len(plan.steps),
             "done": done,
@@ -1405,6 +1416,7 @@ class Captain:
             f"Mission mode: {self.settings.mission_mode}",
             f"Command budget per mission: {self.settings.mission_command_budget}",
         ]
+        recent: list[tuple[str, str, str]] = []
         try:
             with session_scope() as session:
                 missions = (
@@ -1415,12 +1427,19 @@ class Captain:
                     )
                     .all()
                 )
+                # The values are read while the session is open.  A row that
+                # is read after the session is closed is detached, and asking
+                # a detached row for its status raises an error that takes
+                # the whole answer down.
+                recent = [
+                    (mission.id or "", mission.status or "", mission.objective or "")
+                    for mission in missions
+                ]
         except Exception:  # pragma: no cover - the database may not be ready
-            missions = []
-        for mission in missions:
+            recent = []
+        for mission_id, status, objective in recent:
             lines.append(
-                f"- recent mission {mission.id[:8]}: {mission.status} - "
-                f"{mission.objective[:120]}"
+                f"- recent mission {mission_id[:8]}: {status} - {objective[:120]}"
             )
         files = self.desk_files()
         if files:

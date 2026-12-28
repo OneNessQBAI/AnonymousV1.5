@@ -192,9 +192,17 @@ def reset_engine() -> None:
 
 @contextmanager
 def session_scope() -> Iterator[Session]:
-    """Transactional session scope."""
+    """Transactional session scope.
 
-    session = Session(get_engine())
+    The rows a session loads keep their values after the scope ends.  A
+    session that expires them on commit leaves every row it touched expired,
+    and a row that is read after its session is closed raises a
+    DetachedInstanceError: the Captain's console and its mission status are
+    both built from the database outside the scope that opened it, and a
+    question from the operator must not be answered with a stack trace.
+    """
+
+    session = Session(get_engine(), expire_on_commit=False)
     try:
         yield session
         session.commit()
