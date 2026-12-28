@@ -54,9 +54,11 @@ async def run_command(payload: CommandRequest) -> dict[str, Any]:
     executor = get_executor()
     task_id = payload.task_id or "operator"
 
-    decision = dedup.lookup(payload.command, payload.scope)
+    decision = dedup.lookup(payload.command, payload.scope, task_id)
     if decision.duplicate and not payload.force:
-        dedup.note_duplicate(payload.command, payload.scope, decision.operation_id)
+        dedup.note_duplicate(
+            payload.command, payload.scope, decision.operation_id, task_id=task_id
+        )
         get_bus().publish(
             "command.dedup",
             {

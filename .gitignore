@@ -29,8 +29,10 @@ npm-debug.log*
 artifacts/
 *.apk
 *.aab
-web/twa/*.pem
-web/twa/*.keystore
+
+# Local build logs
+build.log
+*.build.log
 
 # Environment
 .env

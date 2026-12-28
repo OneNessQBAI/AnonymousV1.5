@@ -63,6 +63,27 @@ class TestRegistry:
         dedup.register("nmap -sV target", scope="host:80", exit_code=0)
         assert dedup.lookup("nmap -sV target", "host:443").duplicate is False
 
+    def test_a_new_mission_reruns_the_command(self, dedup):
+        """The same command in a later mission is a new observation.
+
+        Missions are separate engagements: the target may have changed
+        between them, so a cached answer from the previous mission must not
+        be reported as this mission's evidence.
+        """
+
+        dedup.register(
+            "nmap -sV target", scope="host:80", task_id="mission-one", exit_code=0
+        )
+        decision = dedup.lookup("nmap -sV target", "host:80", task_id="mission-two")
+        assert decision.duplicate is False
+
+    def test_the_same_mission_reuses_the_observation(self, dedup):
+        dedup.register(
+            "nmap -sV target", scope="host:80", task_id="mission-one", exit_code=0
+        )
+        decision = dedup.lookup("nmap -sV target", "host:80", task_id="mission-one")
+        assert decision.duplicate is True
+
     def test_mutation_is_detected(self, dedup):
         assert dedup.is_mutation("nmap -sV target", "nmap -sV -T4 target") is True
 

@@ -38,6 +38,11 @@ async def status() -> dict[str, Any]:
         "subscribers": bus.subscriber_count,
         "max_tool_rounds": settings.max_tool_rounds,
         "max_parallel_agents": settings.max_parallel_agents,
+        "mission_mode": settings.mission_mode,
+        "mission_command_budget": settings.mission_command_budget,
+        "salvo_concurrency": settings.salvo_concurrency,
+        "event_history": settings.event_history,
+        "vnc": settings.vnc_enabled,
     }
 
 

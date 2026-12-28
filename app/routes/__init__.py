@@ -1,5 +1,15 @@
 """HTTP and websocket routes."""
 
-from . import chat, commands, download, events, health, targets, tasks
+from . import chat, commands, events, files, health, targets, tasks, vnc, vm
 
-__all__ = ["chat", "commands", "download", "events", "health", "targets", "tasks"]
+__all__ = [
+    "chat",
+    "commands",
+    "events",
+    "files",
+    "health",
+    "targets",
+    "tasks",
+    "vnc",
+    "vm",
+]

@@ -12,6 +12,7 @@ from sqlmodel import select
 from ..bus import get_bus
 from ..db import AgentLog, Task, Target, session_scope, utcnow
 from ..orchestrator.captain import get_captain
+from ..scope import split_target
 from ..security.authz import issue_authorization
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
@@ -37,15 +38,32 @@ class ChatResponse(BaseModel):
     message: str
 
 
+class AskRequest(BaseModel):
+    """A question for the Captain about a mission."""
+
+    message: str = Field(min_length=1)
+
+
 def _resolve_target(session, target_id: str | None, target_text: str | None) -> tuple[Target | None, bool]:
-    """Return the target for an engagement and whether it still needs saving."""
+    """Return the target for an engagement and whether it still needs saving.
+
+    The operator may type a bare host, a host and a port, or a whole URL.
+    The URL form used to be split on the first colon, so ``https://example.com``
+    became the host ``https`` with no port - and a mission aimed at that host
+    fired a thousand commands at a name that does not resolve.  Every one of
+    them came back with curl's exit code 28, which read as a broken platform
+    rather than a broken parser.
+    """
 
     if target_id:
         return session.get(Target, target_id), False
     if target_text:
-        host, _, port_text = target_text.partition(":")
-        port = int(port_text) if port_text.isdigit() else None
-        return Target(host=host, port=port), True
+        host, port, scheme = split_target(target_text)
+        if not host:
+            # The operator named no usable host.  The mission still runs: the
+            # salvo sweeps the platform's own loopback surface.
+            return None, False
+        return Target(host=host, port=port, scheme=scheme), True
     return None, False
 
 
@@ -133,12 +151,62 @@ async def _run_engagement(task_id: str, objective: str, scope: str, context: str
             task_id=task_id,
             agent="CAPTAIN",
         )
+        get_captain().say(
+            task_id,
+            f"The engagement failed: {exc}",
+            phase="failed",
+            persist=True,
+        )
         with session_scope() as session:
             task = session.get(Task, task_id)
             if task is not None:
                 task.status = "failed"
                 task.summary = f"Engagement failed: {exc}"
                 task.updated_at = utcnow()
+
+
+@router.post("/ask")
+async def ask_captain_console(payload: AskRequest) -> dict[str, Any]:
+    """Ask the Captain a question when no mission is running.
+
+    The chat box is open for the whole engagement, including before the
+    first one and after the last.  This is the answer for that time: it is
+    grounded in the platform's own state - the tool corpus, the mission
+    mode, the recent missions and the files on the desk - and it is always
+    available, whether or not the model is.
+    """
+
+    return await get_captain().answer_console(payload.message)
+
+
+@router.get("/tasks/{task_id}/status")
+async def mission_status(task_id: str) -> dict[str, Any]:
+    """Report the mission step by step, in plain language.
+
+    This never calls the model, so it answers in milliseconds at any point in
+    the engagement - including while every specialist is busy.
+    """
+
+    state = get_captain().status(task_id)
+    if state.get("missing"):
+        raise HTTPException(status_code=404, detail="task not found")
+    return state
+
+
+@router.post("/tasks/{task_id}/ask")
+async def ask_captain(task_id: str, payload: AskRequest) -> dict[str, Any]:
+    """Ask the Captain a question while the mission is running.
+
+    The answer is grounded in the Captain's own mission state: what each step
+    is doing, what it returned, and what has been recorded.  If the model is
+    busy the Captain still answers, from that state alone.
+    """
+
+    with session_scope() as session:
+        if session.get(Task, task_id) is None:
+            raise HTTPException(status_code=404, detail="task not found")
+
+    return await get_captain().answer(task_id, payload.message)
 
 
 @router.get("/tasks/{task_id}")
@@ -168,4 +236,11 @@ async def cancel_task(task_id: str) -> dict[str, Any]:
             raise HTTPException(status_code=404, detail="task not found")
         task.status = "cancelled"
         task.updated_at = utcnow()
+    get_captain().say(
+        task_id,
+        f"Mission cancelled at the operator's request; {cancelled} running "
+        "command(s) were stopped.",
+        phase="cancel",
+        persist=True,
+    )
     return {"cancelled": task_id, "commands_stopped": cancelled}

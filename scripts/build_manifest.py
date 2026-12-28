@@ -83,7 +83,14 @@ def main() -> int:
     }
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(json.dumps(manifest, indent=2, sort_keys=False) + "\n", encoding="utf-8")
+    # ``newline="\n"`` keeps the checked-in file LF-only: without it the text
+    # layer rewrites every newline to ``\r\n`` on Windows and the whole
+    # manifest shows up as modified.
+    OUTPUT.write_text(
+        json.dumps(manifest, indent=2, sort_keys=False) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
 
     print(f"wrote {OUTPUT.relative_to(REPO_ROOT)} with {len(tools)} tools")
     for category, count in sorted(categories.items()):

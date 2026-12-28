@@ -1,22 +1,22 @@
 {
   "version": "1.5.0",
-  "count": 284,
+  "count": 236,
   "categories": {
-    "Cloud": 11,
+    "Cloud": 6,
     "Credentials": 13,
     "Exploitation": 24,
     "Forensics": 19,
-    "Fuzzing": 8,
+    "Fuzzing": 2,
     "Network": 19,
-    "OSINT": 10,
-    "PostExploit": 7,
-    "Recon": 19,
-    "Reverse": 17,
-    "Scanning": 19,
-    "Utilities": 49,
-    "Web": 42,
-    "Web3": 9,
-    "Wireless": 18
+    "OSINT": 6,
+    "PostExploit": 6,
+    "Recon": 12,
+    "Reverse": 16,
+    "Scanning": 18,
+    "Utilities": 46,
+    "Web": 30,
+    "Web3": 3,
+    "Wireless": 16
   },
   "tools": [
     {
@@ -61,43 +61,11 @@
     },
     {
       "category": "Recon",
-      "name": "github-subdomains",
-      "binary": "github-subdomains",
-      "package": "github-subdomains",
-      "description": "Subdomains harvested from GitHub source code",
-      "example": "github-subdomains -d example.com -t 5"
-    },
-    {
-      "category": "Recon",
-      "name": "gotator",
-      "binary": "gotator",
-      "package": "gotator",
-      "description": "Subdomain collection from OSINT sources",
-      "example": "gotator -sub example.com -depth 2"
-    },
-    {
-      "category": "Recon",
       "name": "dnsx",
       "binary": "dnsx",
       "package": "dnsx",
       "description": "Resolve hosts and records at scale",
       "example": "dnsx -l hosts.txt -silent -resp"
-    },
-    {
-      "category": "Recon",
-      "name": "shuffledns",
-      "binary": "shuffledns",
-      "package": "shuffledns",
-      "description": "Brute force subdomains against a resolver",
-      "example": "shuffledns -d example.com -w wordlist.txt -silent"
-    },
-    {
-      "category": "Recon",
-      "name": "puredns",
-      "binary": "puredns",
-      "package": "puredns",
-      "description": "Pure DNS subdomain bruteforcer",
-      "example": "puredns bruteforce wordlist.txt example.com -w /tmp"
     },
     {
       "category": "Recon",
@@ -133,14 +101,6 @@
     },
     {
       "category": "Recon",
-      "name": "dnsbrute",
-      "binary": "dnsbrute",
-      "package": "dnsbrute",
-      "description": "Parallel DNS subdomain bruteforcer",
-      "example": "dnsbrute example.com"
-    },
-    {
-      "category": "Recon",
       "name": "theHarvester",
       "binary": "theHarvester",
       "package": "theharvester",
@@ -156,22 +116,6 @@
       "example": "recon-ng"
     },
     {
-      "category": "Recon",
-      "name": "emailfinder",
-      "binary": "emailfinder",
-      "package": "emailfinder",
-      "description": "Email address harvesting from search engines",
-      "example": "emailfinder -d example.com"
-    },
-    {
-      "category": "Recon",
-      "name": "zgrab",
-      "binary": "zgrab",
-      "package": "zgrab",
-      "description": "High speed application layer scanner",
-      "example": "zgrab https://target"
-    },
-    {
       "category": "Scanning",
       "name": "nmap",
       "binary": "nmap",
@@ -183,7 +127,7 @@
       "category": "Scanning",
       "name": "masscan",
       "binary": "masscan",
-      "package": "massscan",
+      "package": "masscan",
       "description": "Fast asynchronous SYN port scanner",
       "example": "masscan -p1-65535 --rate 1000 target"
     },
@@ -279,7 +223,7 @@
       "category": "Scanning",
       "name": "ettercap",
       "binary": "ettercap",
-      "package": "ettercap",
+      "package": "ettercap-text-only",
       "description": "MITM attack suite for local networks",
       "example": "ettercap -T -i eth0 -M arp"
     },
@@ -295,7 +239,7 @@
       "category": "Scanning",
       "name": "nping",
       "binary": "nping",
-      "package": "nping",
+      "package": "nmap",
       "description": "Packet generation with a friendly syntax",
       "example": "nping -c 100 target"
     },
@@ -381,51 +325,11 @@
     },
     {
       "category": "Web",
-      "name": "gau",
-      "binary": "gau",
-      "package": "gau",
-      "description": "Collect known URLs from many public sources",
-      "example": "gau --subs example.com"
-    },
-    {
-      "category": "Web",
-      "name": "gauplus",
-      "binary": "gauplus",
-      "package": "gauplus",
-      "description": "Fetch archived URLs from wayback and commoncrawl",
-      "example": "gauplus -u example.com"
-    },
-    {
-      "category": "Web",
-      "name": "waybackurls",
-      "binary": "waybackurls",
-      "package": "waybackurls",
-      "description": "Fetch URLs from the Wayback Machine",
-      "example": "waybackurls example.com"
-    },
-    {
-      "category": "Web",
       "name": "waymore",
       "binary": "waymore",
       "package": "waymore",
       "description": "Collect URLs from multiple archives and sources",
       "example": "waymore -d example.com"
-    },
-    {
-      "category": "Web",
-      "name": "urlfinder",
-      "binary": "urlfinder",
-      "package": "urlfinder",
-      "description": "Endpoint discovery from many sources",
-      "example": "urlfinder -d example.com"
-    },
-    {
-      "category": "Web",
-      "name": "unfurl",
-      "binary": "unfurl",
-      "package": "unfurl",
-      "description": "Extract URLs and addresses from messy data",
-      "example": "unfurl https://target/a?b=1"
     },
     {
       "category": "Web",
@@ -446,10 +350,10 @@
     {
       "category": "Web",
       "name": "httpx",
-      "binary": "httpx",
-      "package": "httpx",
+      "binary": "httpx-toolkit",
+      "package": "httpx-toolkit",
       "description": "Fast HTTP probe reporting title and technology",
-      "example": "httpx -l hosts.txt -silent -title -tech-detect"
+      "example": "httpx-toolkit -l hosts.txt -silent -title -tech-detect"
     },
     {
       "category": "Web",
@@ -458,14 +362,6 @@
       "package": "nuclei",
       "description": "Template driven vulnerability scanner",
       "example": "nuclei -l hosts.txt -severity critical"
-    },
-    {
-      "category": "Web",
-      "name": "jaeles",
-      "binary": "jaeles",
-      "package": "jaeles",
-      "description": "Signature based web vulnerability scanner",
-      "example": "jaeles scan -U https://target"
     },
     {
       "category": "Web",
@@ -517,14 +413,6 @@
     },
     {
       "category": "Web",
-      "name": "w3af",
-      "binary": "w3af",
-      "package": "w3af",
-      "description": "Web application attack and audit framework",
-      "example": "w3af -t http://target"
-    },
-    {
-      "category": "Web",
       "name": "zaproxy",
       "binary": "zaproxy",
       "package": "zaproxy",
@@ -551,8 +439,8 @@
       "category": "Web",
       "name": "droopescan",
       "binary": "droopescan",
-      "package": "droopescan",
-      "description": "WordPress plugin scanner",
+      "package": "pip:droopescan",
+      "description": "WordPress, Drupal and SilverStripe scanner",
       "example": "droopescan scan -u https://target"
     },
     {
@@ -565,51 +453,11 @@
     },
     {
       "category": "Web",
-      "name": "cmsmap",
-      "binary": "cmsmap",
-      "package": "cmsmap",
-      "description": "CMS fingerprinting through error messages",
-      "example": "cmsmap -u https://target"
-    },
-    {
-      "category": "Web",
       "name": "cmseek",
       "binary": "cmseek",
       "package": "cmseek",
       "description": "CMS and application scanner",
       "example": "cmseek -u https://target"
-    },
-    {
-      "category": "Web",
-      "name": "arachni",
-      "binary": "arachni",
-      "package": "arachni",
-      "description": "Ruby web application scanner",
-      "example": "arachni -u https://target"
-    },
-    {
-      "category": "Web",
-      "name": "cmsdumper",
-      "binary": "cmsdumper",
-      "package": "cmsdumper",
-      "description": "Dump CMS details from a live target",
-      "example": "cmsdumper -u https://target"
-    },
-    {
-      "category": "Web",
-      "name": "pastenum",
-      "binary": "pastenum",
-      "package": "pastenum",
-      "description": "Historic subdomains and URLs from archives",
-      "example": "pastenum -d example.com"
-    },
-    {
-      "category": "Web",
-      "name": "interactsh",
-      "binary": "interactsh-client",
-      "package": "pip:interactsh-client",
-      "description": "Out of band interaction callback server",
-      "example": "interactsh-client -json"
     },
     {
       "category": "Web",
@@ -642,14 +490,6 @@
       "package": "scapy",
       "description": "Packet manipulation and crafting library",
       "example": "scapy -c sr1(IP(dst=target)/ICMP())"
-    },
-    {
-      "category": "Scanning",
-      "name": "nemesis",
-      "binary": "nemesis",
-      "package": "nemesis",
-      "description": "Craft arbitrary network packets",
-      "example": "nemesis tcp -s 0-65535 -p 0-255"
     },
     {
       "category": "Scanning",
@@ -751,7 +591,7 @@
       "category": "Exploitation",
       "name": "chisel",
       "binary": "chisel",
-      "package": "pip:chisel",
+      "package": "chisel",
       "description": "TCP tunnel over HTTP with SOCKS support",
       "example": "chisel client target:8080 R:socks"
     },
@@ -781,11 +621,11 @@
     },
     {
       "category": "Exploitation",
-      "name": "netexec",
-      "binary": "netexec",
-      "package": "pip:netexec",
+      "name": "NetExec",
+      "binary": "nxc",
+      "package": "netexec",
       "description": "Remote execution and credential testing over AD",
-      "example": "netexec -u admin -p pass target"
+      "example": "nxc smb target -u admin -p pass"
     },
     {
       "category": "Exploitation",
@@ -799,33 +639,33 @@
       "category": "Exploitation",
       "name": "evil-winrm",
       "binary": "evil-winrm",
-      "package": "pip:evil-winrm",
+      "package": "evil-winrm",
       "description": "WinRM client for lateral movement",
       "example": "evil-winrm -i target -u user -p pass"
     },
     {
       "category": "Exploitation",
-      "name": "impacket-smbclient",
+      "name": "impacket smbclient",
       "binary": "impacket-smbclient",
-      "package": "pip:impacket",
+      "package": "impacket-scripts",
       "description": "SMB client spanning many protocol versions",
-      "example": "impacket-smbclient -target-ip target"
+      "example": "impacket-smbclient user:pass@target"
     },
     {
       "category": "Exploitation",
-      "name": "impacket-secretsdump",
+      "name": "impacket secretsdump",
       "binary": "impacket-secretsdump",
-      "package": "pip:impacket",
-      "description": "Dump hashes and secrets from Active Directory",
-      "example": "impacket-secretsdump -target target"
+      "package": "python3-impacket",
+      "description": "Dump credentials from SAM, LSA and NTDS",
+      "example": "impacket-secretsdump domain/user:pass@target"
     },
     {
       "category": "Exploitation",
-      "name": "impacket-psexec",
+      "name": "impacket psexec",
       "binary": "impacket-psexec",
-      "package": "pip:impacket",
+      "package": "impacket-scripts",
       "description": "Remote execution over SMB named pipes",
-      "example": "impacket-psexec -target target"
+      "example": "impacket-psexec user:pass@target"
     },
     {
       "category": "Exploitation",
@@ -933,9 +773,9 @@
     },
     {
       "category": "PostExploit",
-      "name": "certipy-ad",
+      "name": "Certipy",
       "binary": "certipy-ad",
-      "package": "pip:certipy-ad",
+      "package": "certipy-ad",
       "description": "Enumerate and abuse Active Directory certificate services",
       "example": "certipy-ad find -u user -p pass -d example.com"
     },
@@ -958,26 +798,18 @@
     {
       "category": "PostExploit",
       "name": "dnscat2",
-      "binary": "dnscat2",
-      "package": "pip:dnscat2",
+      "binary": "dnscat",
+      "package": "dnscat2",
       "description": "DNS command and control channel",
-      "example": "dnscat2 --dns server=target"
+      "example": "dnscat --dns server=target,port=53"
     },
     {
       "category": "PostExploit",
       "name": "proxychains",
-      "binary": "proxychains4",
+      "binary": "proxychains",
       "package": "proxychains",
       "description": "Route traffic through SOCKS proxies",
-      "example": "proxychains4 curl https://target"
-    },
-    {
-      "category": "PostExploit",
-      "name": "pivot",
-      "binary": "pivot",
-      "package": "pip:pivot",
-      "description": "Pivot through a compromised host",
-      "example": "pivot -t target"
+      "example": "proxychains curl https://target"
     },
     {
       "category": "Wireless",
@@ -999,7 +831,7 @@
       "category": "Wireless",
       "name": "airmon-ng",
       "binary": "airmon-ng",
-      "package": "airmon-ng",
+      "package": "aircrack-ng",
       "description": "Put a wireless interface into monitor mode",
       "example": "airmon-ng start wlan0"
     },
@@ -1108,26 +940,10 @@
       "example": "kismet -c 11"
     },
     {
-      "category": "Wireless",
-      "name": "airframe",
-      "binary": "airframe",
-      "package": "airframe",
-      "description": "Wireless frame injector and cracker",
-      "example": "airframe -j target -s"
-    },
-    {
-      "category": "Wireless",
-      "name": "pktmon",
-      "binary": "pktmon",
-      "package": "pktmon",
-      "description": "Windows style packet monitoring on Linux",
-      "example": "pktmon start"
-    },
-    {
       "category": "Forensics",
-      "name": "volatility3",
-      "binary": "vol3",
-      "package": "volatility3",
+      "name": "Volatility 3",
+      "binary": "vol",
+      "package": "pip:volatility3",
       "description": "Memory forensics framework",
       "example": "vol -f memory.raw windows.info"
     },
@@ -1181,10 +997,10 @@
     },
     {
       "category": "Forensics",
-      "name": "sleuthkit",
-      "binary": "sleuthkit",
+      "name": "The Sleuth Kit",
+      "binary": "fls",
       "package": "sleuthkit",
-      "description": "File system analysis toolkit",
+      "description": "File system analysis: list files and inodes",
       "example": "fls -r image.raw"
     },
     {
@@ -1199,7 +1015,7 @@
       "category": "Forensics",
       "name": "capa",
       "binary": "capa",
-      "package": "pip:capa",
+      "package": "pip:flare-capa",
       "description": "Identify capabilities inside a binary",
       "example": "capa binary"
     },
@@ -1303,7 +1119,7 @@
       "category": "Reverse",
       "name": "checksec",
       "binary": "checksec",
-      "package": "pip:checksec",
+      "package": "checksec",
       "description": "Report the security properties of a binary",
       "example": "checksec --file=binary"
     },
@@ -1349,14 +1165,6 @@
     },
     {
       "category": "Reverse",
-      "name": "pdbparse",
-      "binary": "pdbparse",
-      "package": "pip:pdbparse",
-      "description": "Extract symbols from Windows PDB files",
-      "example": "pdbparse file.pdb"
-    },
-    {
-      "category": "Reverse",
       "name": "readpe",
       "binary": "readpe",
       "package": "pip:readpe",
@@ -1365,67 +1173,19 @@
     },
     {
       "category": "Fuzzing",
-      "name": "radamsa",
-      "binary": "radamsa",
-      "package": "radamsa",
-      "description": "Generic fuzzing with random mutations",
-      "example": "radamsa --seed 1 -o out in"
-    },
-    {
-      "category": "Fuzzing",
-      "name": "boofuzz",
-      "binary": "boofuzz",
-      "package": "pip:boofuzz",
-      "description": "Network protocol fuzzing",
-      "example": "boofuzz -c config.yaml"
-    },
-    {
-      "category": "Fuzzing",
-      "name": "honggfuzz",
-      "binary": "honggfuzz",
-      "package": "honggfuzz",
-      "description": "Feedback driven fuzzing engine",
-      "example": "honggfuzz -i in -o out -- ./target"
-    },
-    {
-      "category": "Fuzzing",
-      "name": "afl-fuzz",
+      "name": "AFL++",
       "binary": "afl-fuzz",
-      "package": "afl-fuzz",
+      "package": "afl++",
       "description": "Coverage guided fuzzing",
       "example": "afl-fuzz -i in -o out -- ./target"
     },
     {
       "category": "Fuzzing",
       "name": "zzuf",
-      "binary": "zuf",
-      "package": "zuf",
+      "binary": "zzuf",
+      "package": "zzuf",
       "description": "Simple file mutation fuzzer",
-      "example": "zuf -i 1000 input.bin"
-    },
-    {
-      "category": "Fuzzing",
-      "name": "peach",
-      "binary": "peach",
-      "package": "peach",
-      "description": "Model based fuzzing",
-      "example": "peach -c config.xml"
-    },
-    {
-      "category": "Fuzzing",
-      "name": "trapfuzzer",
-      "binary": "trapfuzzer",
-      "package": "trapfuzzer",
-      "description": "Fuzz targets through a trap handler",
-      "example": "trapfuzzer ./target"
-    },
-    {
-      "category": "Fuzzing",
-      "name": "withered",
-      "binary": "withered",
-      "package": "withered",
-      "description": "Protocol mutation fuzzer",
-      "example": "withered -f config.yaml"
+      "example": "zzuf -i 1000 input.bin"
     },
     {
       "category": "Web3",
@@ -1437,59 +1197,11 @@
     },
     {
       "category": "Web3",
-      "name": "mythril",
-      "binary": "mythril",
-      "package": "pip:mythril",
-      "description": "Smart contract vulnerability analysis",
-      "example": "mythril analyze contract.sol"
-    },
-    {
-      "category": "Web3",
-      "name": "echidna",
-      "binary": "echidna",
-      "package": "echidna",
-      "description": "Property based fuzzing for EVM contracts",
-      "example": "echidna contract.sol"
-    },
-    {
-      "category": "Web3",
       "name": "crytic-compile",
       "binary": "crytic-compile",
       "package": "pip:crytic-compile",
       "description": "Compile Solidity projects for analysis",
       "example": "crytic-compile contract.sol"
-    },
-    {
-      "category": "Web3",
-      "name": "solc",
-      "binary": "solc",
-      "package": "solidity",
-      "description": "Compile Solidity source code",
-      "example": "solc contract.sol"
-    },
-    {
-      "category": "Web3",
-      "name": "panoramix",
-      "binary": "panoramix",
-      "package": "pip:panoramix",
-      "description": "Decompile EVM bytecode to pseudo code",
-      "example": "panoramix contract.hex"
-    },
-    {
-      "category": "Web3",
-      "name": "heimdall",
-      "binary": "heimdall",
-      "package": "pip:heimdall",
-      "description": "ABI and source decoding for Ethereum",
-      "example": "heimdall decode 0xdeadbeef"
-    },
-    {
-      "category": "Web3",
-      "name": "foundry",
-      "binary": "forge",
-      "package": "pip:foundry",
-      "description": "Foundry smart contract toolchain",
-      "example": "forge build"
     },
     {
       "category": "Web3",
@@ -1511,17 +1223,9 @@
       "category": "Cloud",
       "name": "cloud_enum",
       "binary": "cloud_enum",
-      "package": "cloud_enum",
+      "package": "cloud-enum",
       "description": "Enumerate cloud storage buckets",
       "example": "cloud_enum -k keys.txt"
-    },
-    {
-      "category": "Cloud",
-      "name": "bucket_finder",
-      "binary": "bucket_finder",
-      "package": "bucket-finder",
-      "description": "Find open cloud buckets from a wordlist",
-      "example": "bucket_finder domains.txt"
     },
     {
       "category": "Network",
@@ -1599,7 +1303,7 @@
       "category": "Network",
       "name": "speedtest-cli",
       "binary": "speedtest-cli",
-      "package": "speedtest-cli",
+      "package": "pip:speedtest-cli",
       "description": "Measure internet bandwidth",
       "example": "speedtest-cli"
     },
@@ -1694,26 +1398,18 @@
     {
       "category": "Utilities",
       "name": "bat",
-      "binary": "bat",
+      "binary": "batcat",
       "package": "bat",
       "description": "Syntax highlighted cat replacement",
-      "example": "bat main.py"
-    },
-    {
-      "category": "Utilities",
-      "name": "exa",
-      "binary": "exa",
-      "package": "exa",
-      "description": "Modern ls replacement",
-      "example": "exa -la"
+      "example": "batcat main.py"
     },
     {
       "category": "Utilities",
       "name": "fd",
-      "binary": "fd",
+      "binary": "fdfind",
       "package": "fd-find",
       "description": "Fast find alternative",
-      "example": "fd -e py"
+      "example": "fdfind -e py"
     },
     {
       "category": "Utilities",
@@ -1829,14 +1525,6 @@
     },
     {
       "category": "Utilities",
-      "name": "restic",
-      "binary": "restic",
-      "package": "restic",
-      "description": "Encrypted deduplicated backups",
-      "example": "restic backup ./data"
-    },
-    {
-      "category": "Utilities",
       "name": "borg",
       "binary": "borg",
       "package": "borgbackup",
@@ -1925,19 +1613,11 @@
     },
     {
       "category": "Utilities",
-      "name": "open-ct",
-      "binary": "open-ct",
-      "package": "open-ct",
-      "description": "Certificate transparency monitor",
-      "example": "open-ct --log -i target"
-    },
-    {
-      "category": "Utilities",
       "name": "testssl.sh",
-      "binary": "testssl.sh",
+      "binary": "testssl",
       "package": "testssl.sh",
       "description": "TLS configuration analyser",
-      "example": "testssl.sh --quiet target"
+      "example": "testssl --quiet target"
     },
     {
       "category": "Utilities",
@@ -2007,7 +1687,7 @@
       "category": "Utilities",
       "name": "urh",
       "binary": "urh",
-      "package": "urh",
+      "package": "pip:urh",
       "description": "Universal radio hacker for protocol analysis",
       "example": "urh -f capture.pcapng"
     },
@@ -2085,35 +1765,11 @@
     },
     {
       "category": "Cloud",
-      "name": "kubesec",
-      "binary": "kubesec",
-      "package": "pip:kubesec",
-      "description": "Static analysis of Kubernetes manifests",
-      "example": "kubesec scan manifests"
-    },
-    {
-      "category": "Cloud",
-      "name": "prowler",
-      "binary": "prowler",
-      "package": "pip:prowler",
-      "description": "Cloud security assessment for AWS",
-      "example": "prowler aws --silent"
-    },
-    {
-      "category": "Cloud",
-      "name": "scoutsuite",
-      "binary": "scoutsuite",
-      "package": "scoutsuite",
+      "name": "ScoutSuite",
+      "binary": "scout",
+      "package": "pip:ScoutSuite",
       "description": "Cloud security posture review",
-      "example": "scoutsuite aws"
-    },
-    {
-      "category": "Cloud",
-      "name": "kube-burner",
-      "binary": "kube-burner",
-      "package": "kube-burner",
-      "description": "Stress test Kubernetes clusters",
-      "example": "kube-burner init"
+      "example": "scout aws"
     },
     {
       "category": "Cloud",
@@ -2122,14 +1778,6 @@
       "package": "azure-cli",
       "description": "Microsoft Azure command line interface",
       "example": "az account show"
-    },
-    {
-      "category": "Cloud",
-      "name": "gcloud",
-      "binary": "gcloud",
-      "package": "google-cloud-cli",
-      "description": "Google Cloud command line interface",
-      "example": "gcloud auth list"
     },
     {
       "category": "OSINT",
@@ -2165,14 +1813,6 @@
     },
     {
       "category": "OSINT",
-      "name": "phoneinfoga",
-      "binary": "phoneinfoga",
-      "package": "phoneinfoga",
-      "description": "Phone number OSINT and geolocation",
-      "example": "phoneinfoga scan -n number"
-    },
-    {
-      "category": "OSINT",
       "name": "spiderfoot",
       "binary": "spiderfoot",
       "package": "spiderfoot",
@@ -2181,33 +1821,9 @@
     },
     {
       "category": "OSINT",
-      "name": "twint",
-      "binary": "twint",
-      "package": "twint",
-      "description": "Extract data from Twitter profiles",
-      "example": "twint user targetuser"
-    },
-    {
-      "category": "OSINT",
-      "name": "instabot",
-      "binary": "instabot",
-      "package": "instabot",
-      "description": "Collect Instagram profile data",
-      "example": "instabot user targetuser"
-    },
-    {
-      "category": "OSINT",
-      "name": "apollo",
-      "binary": "apollo",
-      "package": "apollo",
-      "description": "Query the Apollo people database",
-      "example": "apollo -u user@example.com"
-    },
-    {
-      "category": "OSINT",
       "name": "censys",
       "binary": "censys",
-      "package": "censys",
+      "package": "python3-censys",
       "description": "Search the Censys host and certificate database",
       "example": "censys search target"
     },
@@ -2255,9 +1871,9 @@
       "category": "Forensics",
       "name": "ddrescue",
       "binary": "ddrescue",
-      "package": "ddrescue",
+      "package": "gddrescue",
       "description": "Recover data from damaged media",
-      "example": "ddrescue -r image.raw out.img"
+      "example": "ddrescue -r 3 image.raw out.img mapfile"
     },
     {
       "category": "Credentials",

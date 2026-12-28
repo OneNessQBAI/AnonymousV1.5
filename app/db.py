@@ -45,6 +45,14 @@ class Target(SQLModel, table=True):
 
     @property
     def scope(self) -> str:
+        """The engagement scope: what the salvo aims at.
+
+        The scheme is part of the scope.  Dropping it turned an HTTPS target
+        into an HTTP one, which is a different service on a different port.
+        """
+
+        if self.scheme:
+            return f"{self.scheme}://{self.host}" + (f":{self.port}" if self.port else "")
         if self.port:
             return f"{self.host}:{self.port}"
         return self.host

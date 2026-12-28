@@ -20,6 +20,22 @@ $(BIN)/python:
 install: $(BIN)/python ## Create the venv and install every dependency
 	$(PIP) install -r requirements-dev.txt
 
+.PHONY: setup
+setup: ## Install every dependency (Docker, Python, Ollama, the model) and launch
+	@if [ "$$(uname -s)" = "Darwin" ] || [ "$$(uname -s)" = "Linux" ]; then \
+		./scripts/install.sh; \
+	else \
+		powershell -ExecutionPolicy Bypass -File scripts/install.ps1; \
+	fi
+
+.PHONY: setup-linux
+setup-linux: ## Install every dependency on Linux or macOS and launch
+	./scripts/install.sh
+
+.PHONY: setup-windows
+setup-windows: ## Install every dependency on Windows and launch
+	powershell -ExecutionPolicy Bypass -File scripts/install.ps1
+
 .PHONY: install-tools
 install-tools: ## Install the tool corpus (needs a Kali or Debian host)
 	./docker/install-tools.sh --install
@@ -56,13 +72,13 @@ web-build: ## Build the static PWA into web/out
 icons: ## Regenerate the PWA icons
 	cd web && node scripts/make-icons.mjs
 
-.PHONY: apk
-apk: ## Build the Bubblewrap TWA (needs the Android SDK and JDK)
-	./scripts/build-apk.sh
-
 .PHONY: docker
 docker: ## Build the container image
-	docker build -f docker/Dockerfile -t anonymous-v15:latest .
+	docker build -f docker/Dockerfile -t anonymous-v15:latest --build-arg INSTALL_WORDLISTS=0 .
+
+.PHONY: docker-verify
+docker-verify: ## Assert that the tool corpus inside the image is complete
+	docker run --rm --entrypoint /opt/anon15/docker/install-tools.sh anonymous-v15:latest --verify
 
 .PHONY: docker-run
 docker-run: ## Run the container with compose

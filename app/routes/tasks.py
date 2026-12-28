@@ -132,6 +132,71 @@ async def get_task(task_id: str) -> dict[str, Any]:
         return serialize_task(session, task)
 
 
+@router.get("/{task_id}/transcript")
+async def task_transcript(
+    task_id: str, limit: int = 500, offset: int = 0, max_chars: int = 4000
+) -> dict[str, Any]:
+    """Every command and every response of a mission, in order.
+
+    The live console gets this on the event stream.  This endpoint is for a
+    page that reloaded, or for an operator who wants the record without a
+    socket: each command is returned with the tail of its recorded output.
+    """
+
+    limit = max(1, min(limit, 2000))
+    offset = max(0, offset)
+    max_chars = max(200, min(max_chars, 20000))
+
+    with session_scope() as session:
+        task = session.get(Task, task_id)
+        if task is None:
+            raise HTTPException(status_code=404, detail="task not found")
+        total = (
+            session.query(Command).filter(Command.task_id == task_id).count()
+        )
+        records = (
+            session.query(Command)
+            .filter(Command.task_id == task_id)
+            .order_by(Command.started_at.asc())
+            .offset(offset)
+            .limit(limit)
+            .all()
+        )
+        items = []
+        for record in records:
+            output = ""
+            if record.output_path:
+                try:
+                    with open(record.output_path, "r", encoding="utf-8", errors="replace") as handle:
+                        output = handle.read()[-max_chars:]
+                except OSError:
+                    output = "(output file is not readable)"
+            items.append(
+                {
+                    "id": record.id,
+                    "agent": record.agent,
+                    "command": record.command,
+                    "exit_code": record.exit_code,
+                    "status": record.status,
+                    "output_path": record.output_path,
+                    "output": output,
+                    "started_at": record.started_at.isoformat(),
+                    "finished_at": record.finished_at.isoformat()
+                    if record.finished_at
+                    else None,
+                }
+            )
+
+    return {
+        "task_id": task_id,
+        "total": total,
+        "count": len(items),
+        "offset": offset,
+        "limit": limit,
+        "commands": items,
+    }
+
+
 @router.get("/{task_id}/logs")
 async def task_logs(task_id: str) -> dict[str, Any]:
     """Fetch only the agent transcript for a task."""

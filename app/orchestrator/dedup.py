@@ -17,6 +17,7 @@ import asyncio
 import hashlib
 import re
 import shlex
+import threading
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
@@ -88,11 +89,16 @@ def normalize_command(command: str) -> str:
     return result
 
 
-def dedup_key(command: str, scope: str = "") -> str:
-    """Return the registry key for a command within a scope."""
+def dedup_key(command: str, scope: str = "", task_id: str = "") -> str:
+    """Return the registry key for a command within a mission and scope.
+
+    Deduplication is per mission.  The same command in a later engagement
+    against the same host is a new observation, not a cached one, because the
+    target may have changed between missions.
+    """
 
     normalized = normalize_command(command)
-    payload = f"{scope}\x1f{normalized}".encode("utf-8")
+    payload = f"{task_id}\x1f{scope}\x1f{normalized}".encode("utf-8")
     return hashlib.sha256(payload).hexdigest()
 
 
@@ -125,14 +131,49 @@ class DedupEngine:
 
     _locks: dict[str, asyncio.Lock] = field(default_factory=dict)
     _local_registry: dict[str, dict[str, Any]] = field(default_factory=dict)
+    #: Keys claimed by a command that is running right now.  Two lanes that
+    #: ask for the same command at the same moment must not both run it.
+    _inflight: set[str] = field(default_factory=set)
+    #: The registry is consulted from several worker threads at once, so the
+    #: in-memory maps are guarded rather than trusted.
+    _guard: threading.Lock = field(default_factory=threading.Lock)
 
     # -- registry -------------------------------------------------------
 
-    def lookup(self, command: str, scope: str = "") -> DedupDecision:
+    def lookup(self, command: str, scope: str = "", task_id: str = "") -> DedupDecision:
         """Look a command up in the registry without executing it."""
 
+        with self._guard:
+            return self._lookup_locked(command, scope, task_id)
+
+    def claim(self, command: str, scope: str = "", task_id: str = "") -> DedupDecision:
+        """Reserve a command for execution, or report it as a duplicate.
+
+        ``lookup`` answers "has this been done?".  ``claim`` answers "may I
+        do it now?" and, when the answer is yes, holds the claim until the
+        operation is registered.  The first claim wins; a second lane that
+        asks for the same command while the first is still running is told
+        it is a duplicate instead of firing the command a second time.
+        """
+
+        with self._guard:
+            decision = self._lookup_locked(command, scope, task_id)
+            if decision.duplicate:
+                return decision
+            self._inflight.add(decision.key)
+            return decision
+
+    def release(self, command: str, scope: str = "", task_id: str = "") -> None:
+        """Give a claim back without recording an observation."""
+
+        with self._guard:
+            self._inflight.discard(dedup_key(command, scope, task_id))
+
+    def _lookup_locked(self, command: str, scope: str, task_id: str) -> DedupDecision:
+        """The verdict for a command.  The caller holds the guard."""
+
         normalized = normalize_command(command)
-        key = dedup_key(command, scope)
+        key = dedup_key(command, scope, task_id)
 
         cached = self._local_registry.get(key)
         if cached is not None:
@@ -143,7 +184,16 @@ class DedupEngine:
                 operation_id=cached.get("operation_id", ""),
                 cached_output=cached.get("output_preview", ""),
                 cached_exit_code=cached.get("exit_code"),
-                reason="duplicate of an earlier operation in this session",
+                reason="duplicate of an earlier operation in this mission",
+            )
+
+        if key in self._inflight:
+            return DedupDecision(
+                key=key,
+                normalized=normalized,
+                duplicate=True,
+                operation_id="",
+                reason="a command with this key is already running in this mission",
             )
 
         try:
@@ -182,7 +232,7 @@ class DedupEngine:
         """Record an executed operation in the registry."""
 
         normalized = normalize_command(command)
-        key = dedup_key(command, scope)
+        key = dedup_key(command, scope, task_id)
 
         with session_scope() as session:
             operation = Operation(
@@ -219,26 +269,39 @@ class DedupEngine:
                 completed_at=operation.completed_at,
             )
 
-        self._local_registry[key] = {
-            "operation_id": record.id,
-            "output_preview": record.output_preview,
-            "exit_code": record.exit_code,
-        }
+        with self._guard:
+            # The operation is recorded, so the claim is spent: the key now
+            # lives in the registry rather than in the in-flight set.
+            self._inflight.discard(key)
+            self._local_registry[key] = {
+                "operation_id": record.id,
+                "output_preview": record.output_preview,
+                "exit_code": record.exit_code,
+            }
         return record
 
-    def note_duplicate(self, command: str, scope: str, original_operation_id: str) -> Operation:
+    def note_duplicate(
+        self,
+        command: str,
+        scope: str,
+        original_operation_id: str,
+        task_id: str = "",
+    ) -> Operation:
         """Record that a command was skipped because it was a duplicate."""
 
         normalized = normalize_command(command)
-        key = dedup_key(command, scope)
+        key = dedup_key(command, scope, task_id)
         with session_scope() as session:
             operation = Operation(
+                task_id=task_id,
                 command=command,
                 normalized=normalized,
                 dedup_key=f"{key}:dup",
                 scope=scope,
                 status="skipped",
-                duplicate_of=original_operation_id,
+                # A duplicate of a command that is still running has no
+                # original operation to point at yet.
+                duplicate_of=original_operation_id or None,
                 output_preview="skipped: duplicate operation",
                 completed_at=utcnow(),
             )
@@ -286,7 +349,9 @@ class DedupEngine:
     def reset(self) -> None:
         """Clear the in-memory registry and locks."""
 
-        self._local_registry.clear()
+        with self._guard:
+            self._local_registry.clear()
+            self._inflight.clear()
         self._locks.clear()
 
 

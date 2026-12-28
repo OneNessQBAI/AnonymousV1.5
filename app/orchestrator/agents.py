@@ -28,6 +28,12 @@ class AgentSpec:
     tools: tuple[str, ...]
     system_prompt: str
     max_rounds: int = 8
+    #: Concrete command lines the specialist may copy.  ``{host}``, ``{url}``
+    #: and ``{ports}`` are filled in from the engagement scope.  A 0.6B model
+    #: copies an example far more reliably than it follows a rule, and giving
+    #: each specialist its own example keeps five steps from asking for the
+    #: same command and being skipped as duplicates of one another.
+    command_hints: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -38,6 +44,7 @@ class AgentSpec:
             "focus": self.focus,
             "tools": list(self.tools),
             "max_rounds": self.max_rounds,
+            "command_hints": list(self.command_hints),
         }
 
 
@@ -68,6 +75,10 @@ VULN = AgentSpec(
     color="#00ff9c",
     focus="Service enumeration, banner analysis and CVE mapping.",
     tools=("shell", "remember", "recall"),
+    command_hints=(
+        "nmap -sV -Pn -n --version-light -p {ports} {host}",
+        "curl -sS -i {url}/",
+    ),
     system_prompt=f"""{SHARED_RULES}
 
 Your specialism: vulnerability analysis.
@@ -85,6 +96,10 @@ EXPLOIT = AgentSpec(
     color="#ff4d6d",
     focus="Turning confirmed weaknesses into working proof-of-concept exploits.",
     tools=("shell", "remember", "recall", "write_file", "read_file"),
+    command_hints=(
+        "curl -sS -i \"{url}/?file=../../etc/passwd\"",
+        "curl -sS -i -X POST {url}/login -d 'username=admin&password=admin&debug=1'",
+    ),
     system_prompt=f"""{SHARED_RULES}
 
 Your specialism: exploitation.
@@ -102,6 +117,10 @@ PEN = AgentSpec(
     color="#00d4ff",
     focus="Credential attacks, privilege escalation and lateral movement.",
     tools=("shell", "remember", "recall"),
+    command_hints=(
+        "curl -sS -i -X POST {url}/login -d 'username=admin&password=admin'",
+        "curl -sS -i -u admin:admin {url}/admin",
+    ),
     system_prompt=f"""{SHARED_RULES}
 
 Your specialism: penetration testing beyond the vulnerability itself.
@@ -119,6 +138,10 @@ CODING = AgentSpec(
     color="#b388ff",
     focus="Writing the scripts, payloads and parsers the engagement needs.",
     tools=("shell", "remember", "recall", "write_file", "read_file"),
+    command_hints=(
+        "curl -sS -i {url}/api/user",
+        "ls -la",
+    ),
     system_prompt=f"""{SHARED_RULES}
 
 Your specialism: code.
@@ -136,6 +159,11 @@ WEBAPP = AgentSpec(
     color="#ffd166",
     focus="Web application mapping, injection and authentication logic.",
     tools=("shell", "remember", "recall"),
+    command_hints=(
+        "curl -sS -i {url}/robots.txt",
+        "curl -sS -i {url}/login",
+        "curl -sS -i \"{url}/?q=test\"",
+    ),
     system_prompt=f"""{SHARED_RULES}
 
 Your specialism: web applications.

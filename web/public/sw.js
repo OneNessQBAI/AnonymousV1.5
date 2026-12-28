@@ -32,7 +32,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  const isApi = url.pathname.startsWith('/api/') || url.pathname.startsWith('/download/');
+  const isApi = url.pathname.startsWith('/api/');
   const isSocket = url.pathname === '/api/events';
 
   if (isApi || isSocket) {

@@ -6,9 +6,15 @@ for at most ``MAX_TOOL_ROUNDS`` rounds.  Within a round, several tool calls
 may be issued at once and are executed concurrently.
 
 Some models answer a tool request with prose instead of a tool call.  Those
-prose answers are *coerced*: a fenced shell block or a leading command line
-is turned back into a tool call and executed, so the model still gets to
-drive the tools instead of talking about them.
+prose answers are *coerced*: a fenced shell block, a leading command line or a
+command the answer quotes is turned back into a tool call and executed, so the
+model still gets to drive the tools instead of talking about them.
+
+A round is seeded with a trailing assistant turn (``TOOL_SEED``).  Left to
+itself the shipped 0.6B model spends the whole token budget reasoning out loud
+and only sometimes reaches a call: a seeded round answers in about three
+seconds where an unseeded one takes ten to fourteen, and it names the command
+it wants, which the coercion above then runs.
 """
 
 from __future__ import annotations
@@ -105,6 +111,117 @@ TOOL_SCHEMA: list[dict[str, Any]] = [
 FENCED_BLOCK_RE = re.compile(r"```(?:bash|sh|shell|console)?\s*\n(.*?)```", re.DOTALL | re.IGNORECASE)
 LEADING_COMMAND_RE = re.compile(r"^\s*(?:\$|>|#)?\s*([a-zA-Z0-9_./-]+\s+[^\n]+)$", re.MULTILINE)
 
+#: A command the answer *names* instead of calling: ``with the command "ls -la"``
+#: or a command in backticks.  The shipped small model answers a tool request
+#: this way, so the quoted command is what it actually wanted to run.
+QUOTED_COMMAND_RE = re.compile(
+    r"`([a-zA-Z0-9_./-]+(?: [^`\n]*)?)`"
+    r"|[\"']([a-zA-Z0-9_./-]+ [^\"'\n]+)[\"']"
+)
+
+#: The trailing assistant turn every tool round starts from.  A small model
+#: continues this text instead of reasoning first, which is what makes a round
+#: three seconds instead of fourteen.
+TOOL_SEED = "Run:\n"
+
+#: How many identical rounds a specialist may spend before it is stopped.
+LOOP_REPEAT_LIMIT = 3
+
+#: How many consecutive rounds may re-ask for work that is already done.  One
+#: repeat gets the duplicate warning and the chance to change tack; two in a
+#: row ends the step.
+DUPLICATE_ROUND_LIMIT = 2
+
+#: The Qwen3 soft switch.  Without it the model narrates its own reasoning at
+#: some twenty tokens a second, which is the difference between a four second
+#: answer and a four minute one.
+NO_THINK = "\n\n/no_think"
+
+THINK_BLOCK_RE = re.compile(
+    r"<think(?:ing)?>.*?(?:</think(?:ing)?>|$)", re.DOTALL | re.IGNORECASE
+)
+DONE_THINKING_RE = re.compile(
+    r"^.*?\.\.\.done thinking\.\s*", re.DOTALL | re.IGNORECASE
+)
+#: A tag the model left half-finished, e.g. a closing ``</think`` with no ``>``.
+STRAY_THINK_RE = re.compile(r"</?think(?:ing)?[^>\s]*>?", re.IGNORECASE)
+
+
+def strip_thinking(text: str) -> str:
+    """Remove any reasoning block a model leaked into its answer."""
+
+    cleaned = THINK_BLOCK_RE.sub(" ", text or "")
+    cleaned = DONE_THINKING_RE.sub("", cleaned)
+    return STRAY_THINK_RE.sub(" ", cleaned).strip()
+
+
+#: Openings that mean the model is still thinking out loud, not reporting.
+MONOLOGUE_PREFIXES: tuple[str, ...] = (
+    "okay",
+    "ok,",
+    "let me",
+    "let's",
+    "first,",
+    "first ",
+    "i need",
+    "i should",
+    "the user",
+    "sure,",
+    "alright",
+)
+
+
+def looks_like_report(text: str) -> bool:
+    """True when a model answer reads as a finding rather than a monologue."""
+
+    clean = (text or "").strip()
+    if not clean or len(clean) > 600:
+        return False
+    return not clean.lower().startswith(MONOLOGUE_PREFIXES)
+
+
+def _evidence_line(result: ToolResult) -> str:
+    """One compact line describing what a shell call established."""
+
+    command = str(result.data.get("command", "")).strip()
+    exit_code = result.data.get("exit_code")
+    lines = [line.strip() for line in result.content.splitlines() if line.strip()]
+    body = " ".join(lines[2:])[:140] if len(lines) > 2 else ""
+    return f"{command} -> exit {exit_code}" + (f": {body}" if body else "")
+
+
+def _reuse_line(result: ToolResult) -> str:
+    """One line citing an observation that was already made in the mission."""
+
+    command = str(result.data.get("command", "")).strip()
+    body = ""
+    for line in (part.strip() for part in result.content.splitlines()):
+        if not line or line.startswith(
+            ("SKIPPED", "Reason:", "Earlier output:", "Use a materially")
+        ):
+            continue
+        body = line[:140]
+        break
+    return f"reused: {command}" + (f" -> {body}" if body else "")
+
+
+def _build_summary(agent: str, conclusion: str, evidence: list[str], calls: int) -> str:
+    """Compose the step report from what was observed, not from prose."""
+
+    parts: list[str] = []
+    if looks_like_report(conclusion):
+        parts.append(conclusion.strip()[:500])
+    if evidence:
+        parts.append("Evidence: " + "; ".join(evidence[-6:]))
+    if not parts:
+        if calls:
+            parts.append(
+                f"{agent} ran {calls} tool call(s) without a written conclusion."
+            )
+        else:
+            parts.append(f"{agent} did not run any command.")
+    return "\n\n".join(parts)
+
 #: Commands a model is likely to write when it answers with prose.
 PROSE_COMMANDS: frozenset[str] = frozenset(
     {
@@ -128,6 +245,183 @@ PROSE_COMMANDS: frozenset[str] = frozenset(
         "grep",
     }
 )
+
+
+#: The port list a scan falls back to when it asks for ports without naming
+#: any.  The shipped fixture listens on 9000; the rest is a normal web host,
+#: and 22 keeps a service banner in the evidence.
+DEFAULT_PORTS = "22,80,443,8000,8080,8443,9000"
+
+#: nmap's ``-s`` takes a scan-type letter.  A bare ``-s`` is a usage error, so
+#: it is repaired into a version scan, which is the evidence the step wanted.
+NMAP_SCAN_LETTERS = frozenset("STUAMNWXFYIZLOb")
+
+#: A port specification is digits, commas and ranges - nothing else.
+PORT_SPEC_RE = re.compile(r"^[0-9,\-]+$")
+
+#: Placeholders a model copies out of an example instead of filling in.
+PLACEHOLDER_RE = re.compile(r"<(?:host|target|ip|url)>", re.IGNORECASE)
+
+#: A tool name the model wrote as a shell command, and the command it meant.
+#: ``read_file -f /etc/passwd`` is a model mistake, not a finding.
+TOOL_NAME_ALIASES: dict[str, str] = {
+    "read_file": "cat",
+    "readfile": "cat",
+    "cat_file": "cat",
+    "list_files": "ls",
+    "list_dir": "ls",
+}
+
+#: Programs that only show the shell works.  They are still run - the model
+#: may need the answer - but they are not evidence about the target.
+TRIVIAL_PROGRAMS: frozenset[str] = frozenset(
+    {"pwd", "id", "whoami", "date", "uname", "hostname", "env"}
+)
+
+
+def is_trivial_command(command: str) -> bool:
+    """True when a command says nothing about the target."""
+
+    tokens = (command or "").split()
+    if not tokens:
+        return False
+    if tokens[0] in TRIVIAL_PROGRAMS:
+        return True
+    if tokens[0] == "ls":
+        return not any(
+            not token.startswith("-") and token not in {".", ".."}
+            for token in tokens[1:]
+        )
+    return False
+
+
+def _scope_parts(scope: str) -> tuple[str, str]:
+    """Return ``(host, url)`` implied by an engagement scope."""
+
+    value = (scope or "").strip().rstrip("/")
+    if not value:
+        return "", ""
+    url = value if "://" in value else f"http://{value}"
+    host = url.split("://", 1)[1].split("/", 1)[0].split(":")[0]
+    return host, url
+
+
+#: Command shapes that work against a web host, in the order the nmap repair
+#: puts its flags, so a copied example and a repaired command are the same
+#: string - and therefore the same dedup key.
+GENERIC_COMMANDS: tuple[str, ...] = (
+    "nmap -sV -Pn -n --version-light -p {ports} {host}",
+    "curl -sS -i {url}/",
+    "curl -sS -i -X POST {url}/login -d 'username=admin&password=admin'",
+    "ls -la",
+)
+
+
+def command_examples(scope: str = "", hints: tuple[str, ...] = ()) -> list[str]:
+    """Concrete, runnable command lines for a small model to copy.
+
+    A 0.6B model follows an example far more reliably than it follows a rule,
+    so the examples are built from the real target: the model cannot copy a
+    placeholder verbatim if there is no placeholder.  A specialist's own
+    hints come first, because five steps that copy one command are five
+    duplicates of the same work.
+    """
+
+    host, url = _scope_parts(scope)
+    host = host or "<target-host>"
+    url = url or "http://<target-host>:<port>"
+    templates = hints or GENERIC_COMMANDS
+    return [
+        template.format(host=host, url=url, ports=DEFAULT_PORTS)
+        for template in templates
+    ]
+
+
+def _repair_nmap(tokens: list[str]) -> list[str]:
+    """Give a truncated nmap invocation the flags it is missing."""
+
+    fixed: list[str] = [tokens[0]]
+    index = 1
+    while index < len(tokens):
+        token = tokens[index]
+        following = tokens[index + 1] if index + 1 < len(tokens) else ""
+        if token == "-s":
+            if following and following[0] in NMAP_SCAN_LETTERS:
+                fixed.append(f"-s{following}")
+                index += 2
+                continue
+            fixed.append("-sV")
+            index += 1
+            continue
+        if token in {"-p", "--ports"}:
+            if following and PORT_SPEC_RE.match(following):
+                fixed.extend([token, following])
+                index += 2
+            else:
+                fixed.extend([token, DEFAULT_PORTS])
+                index += 1
+            continue
+        fixed.append(token)
+        index += 1
+
+    # Canonical order: scan flags, -Pn, -n, --version-light, -p, target.  A
+    # repaired command and an example command are then the same string, and
+    # therefore the same dedup key.
+    scan_end = 1
+    while scan_end < len(fixed) and fixed[scan_end].startswith("-s"):
+        scan_end += 1
+    canonical: list[str] = []
+    if not any(option.startswith("-P") for option in fixed):
+        canonical.append("-Pn")
+    if "-n" not in fixed:
+        # Reverse DNS on a container network stalls for a minute.
+        canonical.append("-n")
+    if any(option.startswith("-sV") for option in fixed) and not any(
+        option.startswith("--version") for option in fixed
+    ):
+        # Full version detection probes for over a minute against a Python
+        # http.server; --version-light names the service in a tenth of that.
+        canonical.append("--version-light")
+    fixed[scan_end:scan_end] = canonical
+    return fixed
+
+
+def repair_command(command: str, target: str = "") -> str:
+    """Turn the command shapes a small model writes into runnable commands.
+
+    The shipped 0.6B model writes a tool name as a shell command
+    (``read_file -f /etc/passwd``) and truncates nmap flags
+    (``nmap -s -p 127.0.0.1``).  Both are model mistakes rather than findings,
+    and both are repairable from the command text alone, so the round still
+    produces evidence instead of a usage dump.  A valid command is returned
+    unchanged.
+    """
+
+    text = (command or "").strip()
+    if not text:
+        return text
+
+    text = re.sub(r"^[$>#]\s+", "", text)
+    host, url = _scope_parts(target)
+    if host and PLACEHOLDER_RE.search(text):
+        # The model copied an example placeholder; fill in the real target.
+        replacement = url if text.split()[0] in {"curl", "wget"} else host
+        text = PLACEHOLDER_RE.sub(replacement, text)
+
+    tokens = text.split()
+    if not tokens:
+        return text
+
+    alias = TOOL_NAME_ALIASES.get(tokens[0])
+    if alias:
+        rest = [token for token in tokens[1:] if token not in {"-f", "--file"}]
+        tokens = [alias, *rest]
+        text = " ".join(tokens)
+        return text
+
+    if tokens[0] != "nmap":
+        return text
+    return " ".join(_repair_nmap(tokens))
 
 
 @dataclass
@@ -216,6 +510,13 @@ def coerce_prose_to_calls(text: str) -> list[dict[str, Any]]:
             if candidate.split()[0] in PROSE_COMMANDS:
                 commands.append(candidate)
 
+    if not commands:
+        # Last resort: the model described the call and quoted the command.
+        for backticked, quoted in QUOTED_COMMAND_RE.findall(text):
+            candidate = (backticked or quoted).strip()
+            if candidate and candidate.split()[0] in PROSE_COMMANDS:
+                commands.append(candidate)
+
     seen: set[str] = set()
     calls: list[dict[str, Any]] = []
     for command in commands:
@@ -266,6 +567,15 @@ class HermesLoop:
 
     # -- notes ----------------------------------------------------------
 
+    def notes(self, task_id: str) -> list[dict[str, Any]]:
+        """Return the notes recorded for a task.
+
+        The Captain reads these back when the operator asks what was found,
+        so they are part of the conversation surface, not a private detail.
+        """
+
+        return self._recall(task_id)
+
     def _remember(self, task_id: str, note: str, severity: str = "info") -> None:
         self._notes.setdefault(task_id, []).append({"note": note, "severity": severity})
 
@@ -298,9 +608,26 @@ class HermesLoop:
             if not command:
                 return ToolResult(name="shell", ok=False, content="no command supplied")
 
-            decision = dedup.lookup(command, scope)
+            repaired = repair_command(command, target=scope)
+            if repaired != command:
+                self.bus.publish(
+                    "agent.repair",
+                    {
+                        "command": command,
+                        "repaired": repaired,
+                        "reason": "command shape was not runnable",
+                    },
+                    task_id=task_id,
+                    agent=spec.name,
+                )
+                command = repaired
+
+            trivial = is_trivial_command(command)
+            decision = dedup.lookup(command, scope, task_id)
             if decision.duplicate:
-                dedup.note_duplicate(command, scope, decision.operation_id)
+                dedup.note_duplicate(
+                    command, scope, decision.operation_id, task_id=task_id
+                )
                 self.bus.publish(
                     "agent.dedup",
                     {
@@ -321,13 +648,27 @@ class HermesLoop:
                         f"Earlier output:\n{decision.cached_output[:2000] or '(no output recorded)'}\n"
                         "Use a materially different command if you need new evidence."
                     ),
-                    data={"duplicate": True, "dedup_key": decision.key},
+                    data={
+                        "duplicate": True,
+                        "dedup_key": decision.key,
+                        "command": command,
+                    },
                 )
 
             async with dedup.lock_for(scope):
-                result = await executor.run(command, task_id=task_id, agent=spec.name)
+                result = await executor.run(
+                    command,
+                    task_id=task_id,
+                    agent=spec.name,
+                    timeout=self.settings.agent_command_timeout,
+                )
 
-            preview = result.stdout[-4000:]
+            full_output = result.stdout
+            preview = full_output[-4000:]
+            # The model sees only the tail that fits its context.  A 0.6B model
+            # that is handed 40 kB of nmap output stops being a model and
+            # becomes a summariser, one token at a time.
+            visible = full_output[-max(200, self.settings.tool_output_chars) :]
             dedup.register(
                 command,
                 scope=scope,
@@ -342,12 +683,14 @@ class HermesLoop:
                 content=(
                     f"$ {result.command}\n"
                     f"exit={result.exit_code} status={'ok' if result.ok else 'failed'}\n"
-                    f"{preview or '(no output)'}"
+                    f"{visible or '(no output)'}"
                 ),
                 data={
+                    "command": result.command,
                     "exit_code": result.exit_code,
                     "output_path": result.output_path,
                     "dedup_key": decision.key,
+                    "trivial": trivial,
                 },
             )
 
@@ -431,14 +774,32 @@ class HermesLoop:
         system = spec.system_prompt
         if context:
             system = f"{system}\n\nEngagement context:\n{context}"
+        if self.settings.disable_thinking:
+            system = f"{system}{NO_THINK}"
 
-        user = f"Objective:\n{objective}\n\nBegin. Use the tools."
+        user = (
+            f"Objective:\n{objective}\n\n"
+            "Begin. Use the tools. Be brief: one tool call at a time, then "
+            "report what you saw.\n"
+            "Exact command shapes that work against this target:\n"
+            + "\n".join(
+                f"  {line}"
+                for line in command_examples(scope, hints=spec.command_hints)
+            )
+        )
         messages: list[HermesMessage] = [
             HermesMessage(role="system", content=system),
             HermesMessage(role="user", content=user),
         ]
 
         tool_calls_total = 0
+        signatures: dict[str, int] = {}
+        evidence: list[str] = []
+        attempted: list[str] = []
+        useful = 0
+        nudges = 0
+        duplicate_rounds = 0
+        conclusion = ""
         started = time.monotonic()
         summary = ""
         error = ""
@@ -453,15 +814,79 @@ class HermesLoop:
         for round_index in range(rounds_limit):
             payload = {
                 "model": self.settings.ollama_model,
-                "messages": [message.to_dict() for message in messages],
+                # The trailing assistant turn is the seed described above.  It
+                # is a prompt shape, not part of the conversation: the answer
+                # the model returns is what the history keeps.
+                "messages": [message.to_dict() for message in messages]
+                + [{"role": "assistant", "content": TOOL_SEED}],
                 "tools": [tool for tool in TOOL_SCHEMA if tool["function"]["name"] in spec.tools],
                 "tool_choice": "auto",
                 "temperature": self.settings.ollama_temperature,
+                "max_tokens": self.settings.model_max_tokens,
+                "keep_alive": self.settings.model_keep_alive,
+                "options": {"num_ctx": self.settings.model_num_ctx},
                 "stream": False,
             }
+            if self.settings.disable_thinking:
+                # Ollama understands this for the Qwen3 family; the
+                # OpenAI-compatible schema ignores unknown keys everywhere else.
+                payload["think"] = False
 
+            fallback_calls: list[dict[str, Any]] = []
             try:
-                response = await self._call_model(payload)
+                # A turn is bounded.  The shipped 0.6B model runs on whatever
+                # CPU the container was given, and a long decode can cost half
+                # a minute; the specialist's playbook commands are already
+                # exact for this target, so a slow turn degrades to the next
+                # playbook command instead of stalling the mission.  The model
+                # still drives every turn it answers inside the budget.
+                response = await asyncio.wait_for(
+                    self._call_model(payload),
+                    timeout=max(2.0, float(self.settings.model_turn_timeout)),
+                )
+            except asyncio.TimeoutError:
+                pending_hints = [
+                    hint
+                    for hint in command_examples(scope, hints=spec.command_hints)
+                    if hint not in attempted
+                ]
+                if not pending_hints:
+                    conclusion = (
+                        f"{spec.name} finished its playbook and the model did not "
+                        "answer inside the turn budget."
+                    )
+                    self.bus.publish(
+                        "agent.narrate",
+                        {"text": conclusion, "reason": "model turn budget spent"},
+                        task_id=task_id,
+                        agent=spec.name,
+                    )
+                    break
+                fallback_calls = [
+                    {
+                        "id": f"fallback_{round_index + 1}",
+                        "type": "function",
+                        "function": {
+                            "name": "shell",
+                            "arguments": json.dumps(
+                                {
+                                    "command": pending_hints[0],
+                                    "reason": "playbook fallback: the model turn exceeded its budget",
+                                }
+                            ),
+                        },
+                    }
+                ]
+                self.bus.publish(
+                    "agent.fallback",
+                    {
+                        "command": pending_hints[0],
+                        "reason": "the model turn exceeded its budget",
+                    },
+                    task_id=task_id,
+                    agent=spec.name,
+                )
+                response = {}
             except Exception as exc:  # pragma: no cover - network failure path
                 error = f"model transport failed: {exc}"
                 self.bus.publish(
@@ -470,11 +895,16 @@ class HermesLoop:
                 break
 
             message = _extract_message(response)
-            content = (message.get("content") or "").strip()
+            content = strip_thinking(message.get("content") or "")
             calls = message.get("tool_calls") or []
+            if fallback_calls:
+                calls = fallback_calls
+                content = ""
 
             if not calls and content:
-                coerced = coerce_prose_to_calls(content)
+                # The answer continues TOOL_SEED, so the seed is part of the
+                # text the coercion reads.
+                coerced = coerce_prose_to_calls(TOOL_SEED + content)
                 if coerced:
                     calls = coerced
                     self.bus.publish(
@@ -485,12 +915,26 @@ class HermesLoop:
                     )
 
             if not calls:
-                summary = content or summary
-                if not summary:
-                    summary = f"{spec.name} finished without producing output."
+                if not tool_calls_total and nudges < 2:
+                    # The model answered with prose before doing anything.  A
+                    # small model does this constantly; one nudge turns it back
+                    # into a tool call instead of ending the step with nothing.
+                    nudges += 1
+                    messages.append(
+                        HermesMessage(
+                            role="user",
+                            content=(
+                                "Do not explain. Call the shell tool with the next "
+                                "command now."
+                            ),
+                        )
+                    )
+                    continue
+
+                conclusion = content
                 self.bus.publish(
                     "agent.done",
-                    {"summary": summary, "rounds": round_index + 1},
+                    {"summary": content, "rounds": round_index + 1},
                     task_id=task_id,
                     agent=spec.name,
                 )
@@ -499,6 +943,24 @@ class HermesLoop:
             messages.append(
                 HermesMessage(role="assistant", content=content, tool_calls=calls)
             )
+
+            for call in calls:
+                function = call.get("function") or {}
+                try:
+                    arguments = json.loads(function.get("arguments") or "{}")
+                except (TypeError, ValueError):
+                    arguments = {}
+                self.bus.publish(
+                    "agent.tool",
+                    {
+                        "tool": function.get("name", ""),
+                        "command": str(arguments.get("command", "")),
+                        "reason": str(arguments.get("reason", "")),
+                        "round": round_index + 1,
+                    },
+                    task_id=task_id,
+                    agent=spec.name,
+                )
 
             results = await self._run_calls(
                 calls,
@@ -520,10 +982,108 @@ class HermesLoop:
                         content=result.content,
                     )
                 )
+                if result.name != "shell":
+                    continue
+                if result.data.get("command"):
+                    attempted.append(str(result.data["command"]))
+                if result.data.get("trivial"):
+                    # A directory listing is not evidence about the target, so
+                    # it never reaches the summary.
+                    continue
+                if result.data.get("duplicate"):
+                    # The observation was already made in this mission.  It is
+                    # still evidence the step can rely on, so it is cited as
+                    # reused instead of being thrown away with the round.
+                    evidence.append(_reuse_line(result))
+                    continue
+                evidence.append(_evidence_line(result))
+                if result.ok:
+                    useful += 1
+
+            if fallback_calls:
+                remaining_hints = [
+                    hint
+                    for hint in command_examples(scope, hints=spec.command_hints)
+                    if hint not in attempted
+                ]
+                if not remaining_hints:
+                    # The playbook is spent and the evidence is the report.
+                    # Asking the model for prose now would only add a turn.
+                    break
+
+            # A round whose every call was already on the board taught the
+            # specialist nothing.  With evidence on the board the step ends
+            # here: another model call is the most expensive thing in the
+            # loop, and the model has just shown it cannot add to what it has.
+            # With nothing on the board the round is a slow starter and gets
+            # one more chance with the list of commands already used.
+            if results and all(result.data.get("duplicate") for result in results):
+                duplicate_rounds += 1
+                if duplicate_rounds >= DUPLICATE_ROUND_LIMIT or useful:
+                    conclusion = (
+                        f"{spec.name} repeated a command it had already run and was "
+                        "stopped early; the evidence it gathered is on the board."
+                        if useful
+                        else f"{spec.name} asked for work that is already on the board and "
+                        "was stopped early so the mission could move on."
+                    )
+                    self.bus.publish(
+                        "agent.narrate",
+                        {"text": conclusion, "reason": "duplicate round"},
+                        task_id=task_id,
+                        agent=spec.name,
+                    )
+                    break
+                messages.append(
+                    HermesMessage(
+                        role="user",
+                        content=(
+                            "Every command in that round was already run. "
+                            + (
+                                f"Already used: {', '.join(dict.fromkeys(attempted))}. "
+                                if attempted
+                                else ""
+                            )
+                            + "Run one command that is not on that list."
+                        ),
+                    )
+                )
+            else:
+                duplicate_rounds = 0
+
+            # A small model will happily repeat one call until the round limit.
+            # Three identical rounds is enough evidence that it is looping.
+            signature = json.dumps(
+                sorted(
+                    (
+                        (call.get("function") or {}).get("name", ""),
+                        (call.get("function") or {}).get("arguments", ""),
+                    )
+                    for call in calls
+                ),
+                default=str,
+            )
+            repeats = signatures.get(signature, 0) + 1
+            signatures[signature] = repeats
+            if repeats >= LOOP_REPEAT_LIMIT:
+                conclusion = (
+                    f"{spec.name} repeated the same tool call {repeats} times and "
+                    "was stopped early to keep the mission moving."
+                )
+                self.bus.publish(
+                    "agent.narrate",
+                    {"text": conclusion, "reason": "repeated call"},
+                    task_id=task_id,
+                    agent=spec.name,
+                )
+                break
         else:
-            summary = summary or f"{spec.name} reached the round limit."
+            conclusion = conclusion or f"{spec.name} reached the round limit."
 
         duration = time.monotonic() - started
+        summary = _build_summary(spec.name, conclusion, evidence, tool_calls_total)
+        if error and not evidence:
+            summary = f"{spec.name} could not run: {error}"
         notes = self._recall(task_id)
         findings = [
             n for n in notes if n.get("severity") in {"low", "medium", "high", "critical"}

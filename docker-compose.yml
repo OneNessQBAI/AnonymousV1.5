@@ -7,12 +7,72 @@ services:
     container_name: anonymous-v15
     ports:
       - "8000:8000"
-      - "11434:11434"
+      # The container runs its own Ollama.  It is published on 11435 by default
+      # so it never collides with an Ollama installed on the host, which the
+      # installer script uses for the native (non-container) path.
+      - "${OLLAMA_HOST_PORT:-11435}:11434"
     environment:
       APP_NAME: "Anonymous V1.5"
       APP_VERSION: "1.5.0"
       OLLAMA_BASE_URL: "http://127.0.0.1:11434/v1"
       OLLAMA_MODEL: "hf.co/Null-Guard/Qwen3-0.6B-Uncensored-GGUF:Q4_K_M"
+      # Speed and responsiveness for a small model.  The specialists are
+      # bounded per command and per step so a wedged scanner cannot freeze the
+      # plan, and the Captain narrates while the mission runs.
+      MAX_TOOL_ROUNDS: "3"
+      MAX_PARALLEL_AGENTS: "2"
+      PLAN_TIMEOUT: "6"
+      AGENT_COMMAND_TIMEOUT: "45"
+      STEP_TIMEOUT: "120"
+      ASK_TIMEOUT: "1.5"
+      MODEL_MAX_TOKENS: "96"
+      MODEL_TURN_TIMEOUT: "6"
+      MODEL_NUM_CTX: "4096"
+      DISABLE_THINKING: "1"
+      CAPTAIN_HEARTBEAT: "15"
+      # A mission is a sweep: a thousand target-scoped commands across the five
+      # specialists, streamed command by command to the console.
+      MISSION_MODE: "salvo"
+      MISSION_COMMAND_BUDGET: "1000"
+      SALVO_CONCURRENCY: "8"
+      # The per-command budget must outlast the tools' own internal timeouts
+      # (nmap --host-timeout 120s, nikto 45s).  At 20s the platform killed
+      # every scan before the scan finished and reported a SIGTERM as if the
+      # tool had failed; 180s lets the tools finish and answer for themselves.
+      SALVO_COMMAND_TIMEOUT: "180"
+      # How long a command may stay silent before it is assumed wedged.  A
+      # port sweep says nothing while it runs, so this is generous.
+      SALVO_IDLE_TIMEOUT: "150"
+      SALVO_TIME_BUDGET: "1800"
+      SALVO_PROGRESS_EVERY: "25"
+      # The executor's own budgets for a command run outside the salvo.  The
+      # idle allowance is separate from the total on purpose: a scanner that
+      # says nothing for a minute is working, and killing it for the silence
+      # turned every long scan into a SIGTERM.
+      COMMAND_TIMEOUT: "3600"
+      COMMAND_IDLE_TIMEOUT: "300"
+      # The Captain's chat box is a conversation, not a form: it carries the
+      # operator's earlier questions and is allowed a fuller answer than the
+      # one-line status the console needs.
+      ASK_MAX_TOKENS: "320"
+      ASK_HISTORY: "8"
+      # How many files the Captain will list for download, and how large an
+      # upload may be.
+      CAPTAIN_FILES_MAX: "50"
+      UPLOAD_MAX_BYTES: "33554432"
+      # Enough history that a reload replays the whole engagement.
+      EVENT_HISTORY: "50000"
+      EVENT_LOG_PATH: "/work/console.log"
+      # The VM screen: Xvfb + x11vnc inside the container, noVNC proxied over
+      # port 8000, so one URL shows the console and the display together.
+      VNC_ENABLED: "1"
+      VNC_PORT: "5900"
+      VNC_WEB_DIR: "/usr/share/novnc"
+      # Three slots: two for the specialists, one kept free so the Captain can
+      # answer the operator while the mission is still generating.
+      OLLAMA_NUM_PARALLEL: "3"
+      OLLAMA_CONTEXT_LENGTH: "4096"
+      OLLAMA_KEEP_ALIVE: "30m"
       WORK_ROOT: "/work"
       DB_PATH: "/data/anonymous_v15.db"
       LOG_LEVEL: "info"

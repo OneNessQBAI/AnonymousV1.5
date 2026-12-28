@@ -30,48 +30,131 @@ RUN apt-get update -qq && \
         systemd-timesyncd && \
     rm -rf /var/lib/apt/lists/*
 
-# -- ollama ---------------------------------------------------------------
+# -- the front end --------------------------------------------------------
+#
+# The PWA is a static export served by the FastAPI process, so it is built
+# here with Node and copied into the runtime image as plain files.
 
-FROM base AS ollama
+FROM node:22-bookworm-slim AS web
 
-ARG OLLAMA_VERSION=0.5.7
-RUN curl -fsSL "https://ollama.com/download/ollama-linux-${OLLAMA_VERSION}.tgz" \
-        | tar -xz -C /usr/local && \
-    ln -sf /usr/local/bin/ollama /usr/bin/ollama && \
-    ollama --version
+WORKDIR /web
 
-# -- the platform ---------------------------------------------------------
+COPY web/package.json web/package-lock.json ./
+RUN npm ci --no-audit --no-fund
 
-FROM ollama AS runtime
+COPY web/ ./
+RUN node scripts/make-icons.mjs && npm run export
+
+# -- the tool corpus ------------------------------------------------------
+
+# The tool corpus.  This is the long pole of the build; it is cached by
+# Docker until the corpus itself changes.  It lives in its own stage so that
+# changing the Ollama version or the front end does not invalidate it.
+FROM base AS corpus
+
+ARG INSTALL_WORDLISTS=1
 
 WORKDIR /opt/anon15
 
-COPY requirements.txt ./
-RUN python3 -m pip install --no-cache-dir --break-system-packages -r requirements.txt
-
-COPY app ./app
-COPY scripts ./scripts
-COPY docker ./docker
-COPY pytest.ini ./
+COPY docker/install-tools.sh ./docker/install-tools.sh
+COPY app/tools/manifest.json ./app/tools/manifest.json
 
 RUN chmod +x docker/install-tools.sh && \
-    mkdir -p /work /data /opt/anon15/web
+    mkdir -p /work /data && \
+    INSTALL_WORDLISTS="${INSTALL_WORDLISTS}" ./docker/install-tools.sh --install
 
-# The tool corpus.  This is the long pole of the build; it is cached by
-# Docker until the corpus itself changes.
-RUN ./docker/install-tools.sh --install
+# -- the platform ---------------------------------------------------------
+
+FROM corpus AS runtime
+
+WORKDIR /opt/anon15
+
+# The VM screen.  Xvfb is the display, x11vnc publishes it, noVNC serves the
+# browser viewer and openbox gives the screen a window manager.  This layer is
+# in the runtime stage on purpose: the tool corpus above stays cached.
+RUN apt-get update -qq && \
+    apt-get install -y --no-install-recommends \
+        xvfb x11vnc x11-utils novnc openbox xterm && \
+    rm -rf /var/lib/apt/lists/*
+
+# Kali rolling ships Python 3.14 as its default interpreter, but the pinned
+# pydantic-core 2.27.2 has no 3.14 wheel and cannot be built from source
+# without a Rust toolchain.  Python 3.13 is still in the archive and every
+# pinned dependency publishes a 3.13 wheel, so the platform runs on a 3.13
+# virtual environment.  The interpreter is pinned here rather than upgraded
+# so that the image and the host install the same dependency set.
+RUN apt-get update -qq && \
+    apt-get install -y --no-install-recommends \
+        python3.13 python3.13-venv && \
+    rm -rf /var/lib/apt/lists/* && \
+    python3.13 -m venv /opt/anon15/.venv && \
+    /opt/anon15/.venv/bin/python -m pip install --no-cache-dir --upgrade pip
+
+COPY requirements.txt ./
+# The package index is reached over the network and the DNS resolver in a
+# long build occasionally drops a lookup, so the install is retried rather
+# than losing the whole image to a transient failure.
+RUN set -eux; \
+    attempt=1; \
+    until /opt/anon15/.venv/bin/python -m pip install --no-cache-dir \
+            --retries 10 --timeout 60 -r requirements.txt; do \
+        if [ "$attempt" -ge 5 ]; then \
+            echo "pip install failed after ${attempt} attempts" >&2; \
+            exit 1; \
+        fi; \
+        echo "pip attempt ${attempt} failed; retrying in $((attempt * 10))s" >&2; \
+        sleep $((attempt * 10)); \
+        attempt=$((attempt + 1)); \
+    done
+
+# Ollama.  The release assets moved to GitHub and the file extension changed
+# with the format, so the URL is assembled from the version and the
+# architecture rather than hard coded.
+#
+# The model is installed before the application source is copied.  The tool
+# corpus, the Python environment and the model are the expensive parts of the
+# image and they change on their own schedule, while the application source
+# changes on every change.  Keeping them apart means that a change to the
+# application rebuilds in seconds instead of downloading the model again.
+ARG OLLAMA_VERSION=0.11.10
+ARG TARGETARCH
+RUN set -eux; \
+    case "${TARGETARCH:-amd64}" in \
+        amd64) asset="ollama-linux-amd64.tgz" ;; \
+        arm64) asset="ollama-linux-arm64.tgz" ;; \
+        *) echo "unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors \
+        "https://github.com/ollama/ollama/releases/download/v${OLLAMA_VERSION}/${asset}" -o /tmp/ollama.tgz; \
+    tar -xzf /tmp/ollama.tgz -C /usr/local; \
+    rm -f /tmp/ollama.tgz; \
+    ln -sf /usr/local/bin/ollama /usr/bin/ollama; \
+    ollama --version
+
+# The application.  It is copied after the parts of the image that are
+# expensive to build, so that changing it does not build them again.
+COPY app ./app
+COPY scripts ./scripts
+COPY pytest.ini ./
+COPY docker ./docker
+
+# The front end is built in its own stage and copied in as static files.
+COPY --from=web /web/out ./web/out
 
 # A non-root operator account.  The container needs elevated privileges for
 # raw sockets, so NET_RAW and NET_ADMIN are granted at run time.
 RUN useradd --create-home --shell /bin/bash "${KALI_USER}" && \
     mkdir -p /work /data && \
-    chown -R "${KALI_USER}:${KALI_USER}" /work /data /opt/anon15
+    chown -R "${KALI_USER}:${KALI_USER}" /work /data /opt/anon15/app /opt/anon15/scripts /opt/anon15/web
 
 COPY docker/entrypoint.sh /usr/local/bin/anon15-entrypoint
 RUN chmod +x /usr/local/bin/anon15-entrypoint
 
-ENV PATH="/opt/anon15/.local/bin:${PATH}" \
-    PYTHONPATH=/opt/anon15
+ENV PATH="/opt/anon15/.venv/bin:/opt/anon15/.local/bin:${PATH}" \
+    PYTHONPATH=/opt/anon15 \
+    WEB_DIST=/opt/anon15/web/out \
+    VNC_WEB_DIR=/usr/share/novnc \
+    EVENT_LOG_PATH=/work/console.log
 
 EXPOSE 8000 11434
 

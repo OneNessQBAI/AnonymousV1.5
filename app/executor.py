@@ -61,6 +61,12 @@ NON_INTERACTIVE_FLAGS: dict[str, tuple[str, ...]] = {
 
 # Flags that accept a path/filename argument.  Their values are volatile and
 # are stripped when a command is normalized for deduplication.
+#
+# ``-p`` is deliberately absent.  In the security tools it means the thing
+# being tested - the port list in nmap, the parameters in sqlmap, the word
+# list in hydra - and stripping it collapsed five distinct port-set scans
+# onto one deduplication key, so the registry reported them as the same
+# operation and the mission lost four fifths of its coverage.
 VOLATILE_VALUE_FLAGS: frozenset[str] = frozenset(
     {
         "-o",
@@ -83,7 +89,6 @@ VOLATILE_VALUE_FLAGS: frozenset[str] = frozenset(
         "--history-file",
         "--config",
         "-c",
-        "-p",
         "--password",
         "--passwords",
         "-U",
@@ -108,6 +113,14 @@ def _session_kwargs() -> dict[str, Any]:
     return {"creationflags": getattr(__import__("subprocess"), "CREATE_NEW_PROCESS_GROUP", 0)}
 
 
+#: Exit code 28 is curl's "operation timeout" and 124 is ``timeout``'s.  They
+#: are not failures of the tool: the request was made and the target simply
+#: did not answer inside the window.  The Captain counts them as "slow", not
+#: as "broken", because a mission against a wedged service is still a mission
+#: that gathered evidence from everything else.
+TIMEOUT_EXIT_CODES: frozenset[int] = frozenset({28, 124})
+
+
 @dataclass
 class CommandResult:
     """The outcome of one executed command."""
@@ -121,10 +134,25 @@ class CommandResult:
     cancelled: bool = False
     cwd: str = ""
     command_id: str = ""
+    #: True when the tool reported its own timeout (curl 28, timeout 124)
+    #: rather than being killed by the platform.
+    slow: bool = False
 
     @property
     def ok(self) -> bool:
         return self.exit_code == 0 and not self.timed_out and not self.cancelled
+
+    @property
+    def status(self) -> str:
+        """The status the console and the counters agree on."""
+
+        if self.cancelled:
+            return "cancelled"
+        if self.timed_out:
+            return "timeout"
+        if self.slow:
+            return "slow"
+        return "completed" if self.exit_code == 0 else "failed"
 
 
 @dataclass
@@ -134,6 +162,9 @@ class Executor:
     bus: EventBus = field(default_factory=get_bus)
     settings: Settings = field(default_factory=get_settings)
     _running: dict[str, asyncio.subprocess.Process] = field(default_factory=dict)
+    #: Which task each running command belongs to, so a stop can halt one
+    #: mission without touching the others.
+    _tasks: dict[str, str] = field(default_factory=dict)
     _cancelled: set[str] = field(default_factory=set)
 
     # -- helpers --------------------------------------------------------
@@ -182,9 +213,24 @@ class Executor:
         operation_id: str | None = None,
         cwd: str | Path | None = None,
         timeout: int | None = None,
+        idle_timeout: int | None = None,
         env: dict[str, str] | None = None,
     ) -> CommandResult:
-        """Execute ``command`` and stream its output to the bus."""
+        """Execute ``command`` and stream its output to the bus.
+
+        Two budgets bound a command, and they are different things:
+
+        * ``timeout`` is the **total** wall-clock budget for the command;
+        * ``idle_timeout`` is how long the command may stay *silent* before
+          it is assumed wedged.
+
+        They used to be one number, which killed every long scan.  A command
+        like ``nmap --host-timeout 120s`` says nothing at all for a minute
+        while it scans; the platform killed it at twenty seconds of silence
+        and reported a SIGTERM (-15) as if the tool had failed.  Now the
+        total budget is what stops a command, and the idle allowance only
+        catches a process that has genuinely stopped talking.
+        """
 
         settings = self.settings
         workdir = Path(cwd) if cwd else self.workdir(task_id)
@@ -259,18 +305,34 @@ class Executor:
             )
 
         self._running[command_id] = process
+        self._tasks[command_id] = task_id
         self._cancelled.discard(command_id)
+
+        # The total budget bounds the command; the idle allowance bounds the
+        # silence.  A command that keeps talking is bounded by the total, and
+        # a command that goes quiet is bounded by the idle allowance.
+        total_budget = float(settings.command_timeout if timeout is None else timeout)
+        idle_budget = float(
+            settings.command_idle_timeout if idle_timeout is None else idle_timeout
+        )
+        deadline = time.monotonic() + total_budget
 
         try:
             with output_path.open("w", encoding="utf-8", errors="replace") as handle:
                 assert process.stdout is not None
                 while True:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        timed_out = True
+                        break
                     try:
                         line = await asyncio.wait_for(
                             process.stdout.readline(),
-                            timeout=settings.command_timeout if timeout is None else timeout,
+                            timeout=min(idle_budget, remaining),
                         )
                     except asyncio.TimeoutError:
+                        # Either the command outran its total budget or it
+                        # fell silent for longer than the idle allowance.
                         timed_out = True
                         break
                     if not line:
@@ -289,7 +351,13 @@ class Executor:
             cancelled = True
             raise
         finally:
-            if timed_out or cancelled or command_id in self._cancelled:
+            # A command cancelled from the outside - by the operator's STOP
+            # OP, for instance - was terminated on purpose.  Reporting it as
+            # a failure would blame the target for the operator's decision.
+            externally_cancelled = command_id in self._cancelled
+            if externally_cancelled:
+                cancelled = True
+            if timed_out or cancelled:
                 self._terminate_group(process)
                 try:
                     await asyncio.wait_for(process.wait(), timeout=5)
@@ -298,6 +366,7 @@ class Executor:
             else:
                 exit_code = await process.wait()
             self._running.pop(command_id, None)
+            self._tasks.pop(command_id, None)
             self._cancelled.discard(command_id)
 
         if exit_code is None:
@@ -305,11 +374,17 @@ class Executor:
 
         duration = time.monotonic() - started
         stdout = "\n".join(stdout_chunks)
+        slow = exit_code in TIMEOUT_EXIT_CODES
         status = "completed"
         if timed_out:
             status = "timeout"
         elif cancelled:
             status = "cancelled"
+        elif slow:
+            # The tool ran and reported its own timeout: the request was made
+            # and the target did not answer in time.  That is not a failure
+            # of the engagement and is not reported as one.
+            status = "slow"
         elif exit_code != 0:
             status = "failed"
 
@@ -348,6 +423,7 @@ class Executor:
             cancelled=cancelled,
             cwd=str(workdir),
             command_id=command_id,
+            slow=slow,
         )
 
     def cancel(self, command_id: str) -> bool:
@@ -365,6 +441,22 @@ class Executor:
 
         count = 0
         for command_id, process in list(self._running.items()):
+            self._cancelled.add(command_id)
+            self._terminate_group(process)
+            count += 1
+        return count
+
+    def cancel_task(self, task_id: str) -> int:
+        """Cancel the commands belonging to one task.
+
+        A stop is aimed at a mission, not at the platform: the commands of
+        every other engagement keep running untouched.
+        """
+
+        count = 0
+        for command_id, process in list(self._running.items()):
+            if self._tasks.get(command_id) != task_id:
+                continue
             self._cancelled.add(command_id)
             self._terminate_group(process)
             count += 1

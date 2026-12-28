@@ -1,0 +1,38 @@
+# Version control
+.git
+.github
+
+# Python
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+*.egg-info
+
+# Node
+node_modules
+web/node_modules
+web/.next
+web/out
+web/tsconfig.tsbuildinfo
+
+# Runtime data
+data
+artifacts
+*.db
+*.db-wal
+*.db-shm
+work
+
+# Secrets and local overrides
+.env
+.env.local
+
+# Editors and OS
+.vscode
+.idea
+.DS_Store
+Thumbs.db

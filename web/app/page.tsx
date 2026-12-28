@@ -2,10 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AgentRibbon, { type AgentInfo } from '@/components/AgentRibbon';
+import CaptainChat from '@/components/CaptainChat';
 import MatrixRain from '@/components/MatrixRain';
 import PlanPanel, { type PlanStepView } from '@/components/PlanPanel';
 import Terminal, { type TerminalLine } from '@/components/Terminal';
-import { eventSocketUrl, fetchStatus, sendMessage } from '@/lib/api';
+import VmScreen from '@/components/VmScreen';
+import {
+  askCaptain,
+  eventSocketUrl,
+  fetchStatus,
+  sendMessage,
+  stopMission,
+} from '@/lib/api';
 import type { AgentState, PlatformEvent } from '@/lib/types';
 
 const FALLBACK_AGENTS: AgentInfo[] = [
@@ -22,11 +30,15 @@ export default function Page() {
   const [states, setStates] = useState<Record<string, AgentState>>({});
   const [lines, setLines] = useState<TerminalLine[]>([]);
   const [steps, setSteps] = useState<PlanStepView[]>([]);
-  const [status, setStatus] = useState<{ tools: number; model: string; version: string } | null>(
+  const [status, setStatus] = useState<{ tools: number; model: string; version: string; budget?: number; mode?: string } | null>(
     null,
   );
   const [connected, setConnected] = useState(false);
+  const [view, setView] = useState<'plan' | 'vm'>('plan');
   const [busy, setBusy] = useState(false);
+  const [taskId, setTaskId] = useState<string | null>(null);
+  const [stopped, setStopped] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [target, setTarget] = useState('');
   const [installEvent, setInstallEvent] = useState<Event | null>(null);
@@ -36,7 +48,13 @@ export default function Page() {
   useEffect(() => {
     fetchStatus()
       .then((payload) => {
-        setStatus({ tools: payload.tools, model: payload.model, version: payload.version });
+        setStatus({
+          tools: payload.tools,
+          model: payload.model,
+          version: payload.version,
+          budget: payload.mission_command_budget,
+          mode: payload.mission_mode,
+        });
         const roster = payload.agents as AgentInfo[];
         if (roster.length) setAgents(roster);
       })
@@ -45,9 +63,38 @@ export default function Page() {
       });
   }, []);
 
+  /**
+   * Append transcript lines in animation-frame batches.
+   *
+   * A salvo emits thousands of lines in a few seconds.  One React update per
+   * websocket frame cannot keep up with that, so lines are buffered and
+   * flushed once per frame.
+   */
+  const pendingLines = useRef<TerminalLine[]>([]);
+  const flushHandle = useRef<number | null>(null);
   const append = useCallback((line: TerminalLine) => {
-    setLines((current) => [...current, line]);
+    pendingLines.current.push(line);
+    if (flushHandle.current !== null) return;
+    flushHandle.current = requestAnimationFrame(() => {
+      flushHandle.current = null;
+      const batch = pendingLines.current;
+      pendingLines.current = [];
+      if (!batch.length) return;
+      setLines((current) => [...current, ...batch]);
+    });
   }, []);
+
+  /** Append a Captain line without duplicating a line already shown. */
+  const lastCaptainRef = useRef('');
+  const say = useCallback(
+    (text: string, kind: TerminalLine['kind'] = 'plain') => {
+      const line = (text || '').trim();
+      if (!line) return;
+      lastCaptainRef.current = line;
+      append({ agent: 'CAPTAIN', text: line, kind });
+    },
+    [append],
+  );
 
   const handleEvent = useCallback(
     (event: PlatformEvent) => {
@@ -104,6 +151,22 @@ export default function Page() {
             kind: 'finding',
           });
           break;
+        case 'salvo.queue':
+          append({
+            agent: 'CAPTAIN',
+            text: `salvo queued: ${String(event.data.total ?? '?')} commands across the specialists`,
+            kind: 'system',
+          });
+          break;
+        case 'salvo.progress':
+          append({
+            agent: 'CAPTAIN',
+            text: `progress ${String(event.data.done ?? 0)}/${String(event.data.total ?? 0)} commands - ${String(
+              event.data.ok ?? 0,
+            )} ok, ${String(event.data.failed ?? 0)} failed`,
+            kind: 'system',
+          });
+          break;
         case 'plan.ready': {
           const plan = (event.data.plan ?? {}) as { steps?: PlanStepView[] };
           if (Array.isArray(plan.steps)) {
@@ -134,6 +197,7 @@ export default function Page() {
           break;
         }
         case 'task.created':
+          if (event.data.task_id) setTaskId(String(event.data.task_id));
           append({
             agent: 'CAPTAIN',
             text: `engagement accepted [${String(event.data.badge ?? '')}] scope=${
@@ -142,19 +206,47 @@ export default function Page() {
             kind: 'system',
           });
           break;
+        case 'captain.say':
+          say(
+            String(event.data.text ?? ''),
+            String(event.data.phase ?? '') === 'complete' ? 'finding' : 'plain',
+          );
+          break;
+        case 'agent.tool':
+          if (event.data.reason) {
+            append({
+              agent: event.agent ?? '',
+              text: `why: ${String(event.data.reason)}`,
+              kind: 'system',
+            });
+          }
+          break;
+        case 'plan.replan':
+          append({
+            agent: 'CAPTAIN',
+            text: 'Re-planning: a step came back empty, sending a second attempt.',
+            kind: 'system',
+          });
+          break;
         case 'task.complete':
-          append({ agent: 'CAPTAIN', text: String(event.data.summary ?? ''), kind: 'finding' });
+          say(String(event.data.summary ?? ''), 'finding');
+          setBusy(false);
+          break;
+        case 'task.stopped':
+          // The Captain narrates the stop itself on ``captain.say``; this
+          // event only carries the state change.
+          setStopped(true);
           setBusy(false);
           break;
         case 'task.failed':
-          append({ agent: 'CAPTAIN', text: String(event.data.error ?? ''), kind: 'error' });
+          say(String(event.data.error ?? ''), 'error');
           setBusy(false);
           break;
         default:
           break;
       }
     },
-    [append],
+    [append, say],
   );
 
   useEffect(() => {
@@ -203,20 +295,57 @@ export default function Page() {
     return () => window.removeEventListener('beforeinstallprompt', capture);
   }, []);
 
+  const ask = async (question: string) => {
+    if (!taskId) return;
+    setMessage('');
+    append({ agent: 'operator', text: question, kind: 'command' });
+    try {
+      const reply = await askCaptain(taskId, question);
+      // The same answer also arrives on the event stream; the ref keeps the
+      // console from printing it twice.
+      if (reply.answer && reply.answer !== lastCaptainRef.current) {
+        say(reply.answer);
+      }
+    } catch (error) {
+      append({ agent: 'CAPTAIN', text: String(error), kind: 'error' });
+    }
+  };
+
   const submit = async () => {
-    const objective = message.trim();
-    if (!objective || busy) return;
+    const text = message.trim();
+    if (!text) return;
+    if (busy) {
+      await ask(text);
+      return;
+    }
     setBusy(true);
     try {
-      await sendMessage({
-        message: objective,
+      const accepted = await sendMessage({
+        message: text,
         target: target.trim() || undefined,
         justification: 'operator submitted via the console',
       });
+      setTaskId(accepted.task_id);
+      setStopped(false);
       setMessage('');
     } catch (error) {
       append({ agent: 'operator', text: String(error), kind: 'error' });
       setBusy(false);
+    }
+  };
+
+  const stopOp = async () => {
+    if (!taskId || stopped) return;
+    try {
+      const result = await stopMission(taskId);
+      setStopped(true);
+      append({
+        agent: 'CAPTAIN',
+        text: `STOP OP: halted the mission, ${result.commands_stopped} running command(s) stopped.`,
+        kind: 'system',
+      });
+    } catch (error) {
+      append({ agent: 'CAPTAIN', text: String(error), kind: 'error' });
     }
   };
 
@@ -251,6 +380,41 @@ export default function Page() {
               <span className="dot" />
               <span className="label">{toolCount || '—'} tools</span>
             </span>
+            {status?.budget ? (
+              <span className="status-pill">
+                <span className="dot" />
+                <span className="label">{status.budget} cmd/mission</span>
+              </span>
+            ) : null}
+            <button
+              className={`view-toggle ${view === 'vm' ? 'active' : ''}`}
+              onClick={() => setView(view === 'vm' ? 'plan' : 'vm')}
+            >
+              {view === 'vm' ? 'plan' : 'vm screen'}
+            </button>
+            <button
+              className={`stop-op ${stopped ? 'stopped' : ''}`}
+              onClick={() => void stopOp()}
+              disabled={!taskId || stopped}
+              title={
+                taskId
+                  ? 'Halt the agents on this mission'
+                  : 'There is no mission to stop'
+              }
+            >
+              {stopped ? 'STOPPED' : 'STOP OP'}
+            </button>
+            <button
+              className={`captain-toggle ${chatOpen ? 'active' : ''}`}
+              onClick={() => setChatOpen((current) => !current)}
+              aria-expanded={chatOpen}
+              title="Talk to the Captain at any time"
+            >
+              <span className="glyph" aria-hidden="true">
+                🎖️
+              </span>
+              CAPTAIN CHAT
+            </button>
           </div>
         </header>
 
@@ -283,23 +447,49 @@ export default function Page() {
                 onKeyDown={(event) => {
                   if (event.key === 'Enter') submit();
                 }}
-                placeholder="objective: enumerate the target and report findings"
+                placeholder={
+                  busy
+                    ? 'ask the Captain: what is running, what did you find?'
+                    : 'objective: enumerate the target and report findings'
+                }
                 aria-label="Objective"
               />
-              <button onClick={submit} disabled={busy || !message.trim()}>
-                {busy ? 'RUNNING' : 'ENGAGE'}
+              <button onClick={submit} disabled={!message.trim() || (busy && !taskId)}>
+                {busy ? 'ASK' : 'ENGAGE'}
               </button>
             </div>
             <div className="hint">
-              Authorization is recorded and badged, not gated. Commands run non-interactively in
-              the task working directory.
+              Authorization is recorded and badged, not gated. The Captain narrates every step
+              while the mission runs, and answers questions from the console at any time.
             </div>
           </section>
 
           <aside className="column side">
-            <PlanPanel steps={steps} />
+            <div className="tabs">
+              <button
+                className={view === 'plan' ? 'active' : ''}
+                onClick={() => setView('plan')}
+              >
+                plan
+              </button>
+              <button
+                className={view === 'vm' ? 'active' : ''}
+                onClick={() => setView('vm')}
+              >
+                vm screen
+              </button>
+            </div>
+            {view === 'plan' ? <PlanPanel steps={steps} /> : <VmScreen />}
           </aside>
         </main>
+
+        <CaptainChat
+          taskId={taskId}
+          stopped={stopped}
+          onStop={() => setStopped(true)}
+          open={chatOpen}
+          onToggle={() => setChatOpen((current) => !current)}
+        />
       </div>
     </>
   );

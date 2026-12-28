@@ -139,33 +139,72 @@ while read -r package; do
     fi
 done < <(corpus_packages)
 
-if [[ ${#APT_PACKAGES[@]} -gt 0 ]]; then
-    # shellcheck disable=SC2086
-    apt-get install -y --no-install-recommends ${APT_PACKAGES[@]} >/dev/null || \
-        warn "some apt packages were unavailable; continuing to verify"
+# ``apt-get install`` is all-or-nothing: a single package that does not exist
+# in the Kali archive leaves the whole corpus uninstalled.  Filter the list
+# against the archive first, then fall back to a package-by-package install
+# so one bad dependency cannot void the rest of the corpus.
+AVAILABLE=()
+UNAVAILABLE=()
+for package in "${APT_PACKAGES[@]}"; do
+    if apt-cache show "${package}" >/dev/null 2>&1; then
+        AVAILABLE+=("${package}")
+    else
+        UNAVAILABLE+=("${package}")
+    fi
+done
+
+if [[ ${#UNAVAILABLE[@]} -gt 0 ]]; then
+    warn "${#UNAVAILABLE[@]} package(s) are not in this Kali archive: ${UNAVAILABLE[*]}"
+fi
+
+if [[ ${#AVAILABLE[@]} -gt 0 ]]; then
+    log "installing ${#AVAILABLE[@]} apt packages"
+    if ! apt-get install -y --no-install-recommends "${AVAILABLE[@]}" >/dev/null 2>&1; then
+        warn "the bulk install failed; retrying package by package"
+        for package in "${AVAILABLE[@]}"; do
+            apt-get install -y --no-install-recommends "${package}" >/dev/null 2>&1 || \
+                warn "could not install ${package}"
+        done
+    fi
 fi
 
 if [[ ${#PIP_PACKAGES[@]} -gt 0 ]]; then
-    log "installing python packages: ${PIP_PACKAGES[*]}"
-    python3 -m pip install --no-cache-dir --break-system-packages \
-        "${PIP_PACKAGES[@]}" >/dev/null || warn "some pip packages failed to install"
+    log "installing ${#PIP_PACKAGES[@]} python packages"
+    # The Kali archive ships Python modules as Debian packages, and a Debian
+    # install carries no RECORD file, so pip refuses to replace one when a
+    # distribution needs a newer version of it than apt installed -- both
+    # python-dateutil and soupsieve fail that way.  --ignore-installed stops
+    # pip trying to uninstall what apt owns; the copy it installs then shadows
+    # the archive's on sys.path.
+    for package in "${PIP_PACKAGES[@]}"; do
+        python3 -m pip install --no-cache-dir --break-system-packages \
+            --ignore-installed "${package}" >/dev/null 2>&1 || \
+            warn "could not install pip:${package}"
+    done
 fi
 
 log "refreshing the exploit database"
 searchsploit --update >/dev/null 2>&1 || true
 
-log "installing wordlists"
-mkdir -p /usr/share/wordlists
-for list in dirb medium big; do
-    apt-get install -y --no-install-recommends "wordlists${list}" >/dev/null 2>&1 || true
-done
-if [[ ! -e /usr/share/wordlists/dirb ]]; then
-    git clone --depth 1 https://github.com/decalage2/wordlists.git /usr/share/wordlists >/dev/null 2>&1 || true
-fi
+# The wordlists are large (SecLists alone is several gigabytes) and they are
+# payload data rather than corpus binaries, so they do not count towards the
+# MINIMUM_TOOLS gate.  Set INSTALL_WORDLISTS=0 to skip them.
+if [[ "${INSTALL_WORDLISTS:-1}" == "1" ]]; then
+    log "installing wordlists"
+    mkdir -p /usr/share/wordlists
+    for list in dirb medium big; do
+        apt-get install -y --no-install-recommends "wordlists${list}" >/dev/null 2>&1 || true
+    done
+    if [[ ! -e /usr/share/wordlists/dirb ]]; then
+        git clone --depth 1 https://github.com/decalage2/wordlists.git /usr/share/wordlists >/dev/null 2>&1 || true
+    fi
 
-log "installing seclists"
-git clone --depth 1 https://github.com/danielmiessler/SecLists.git /opt/SecLists >/dev/null 2>&1 || true
-ln -sfn /opt/SecLists /usr/share/wordlists/seclists 2>/dev/null || true
+    log "installing seclists"
+    git clone --depth 1 https://github.com/danielmiessler/SecLists.git /opt/SecLists >/dev/null 2>&1 || true
+    ln -sfn /opt/SecLists /usr/share/wordlists/seclists 2>/dev/null || true
+else
+    log "skipping wordlists (INSTALL_WORDLISTS=0)"
+fi
 
 log "tool install complete - run with --verify to check the corpus"
 "${BASH_SOURCE[0]}" --verify

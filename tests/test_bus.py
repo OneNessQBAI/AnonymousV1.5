@@ -82,3 +82,20 @@ class TestEventBus:
             return seen
 
         assert asyncio.run(scenario()) == ["new"]
+
+    def test_the_console_mirror_writes_the_transcript(self, tmp_path):
+        log = tmp_path / "console.log"
+        bus = EventBus(log_path=log)
+        bus.publish("command.start", {"command": "nmap -sV x"}, task_id="t", agent="VULN")
+        bus.publish("command.output", {"line": "PORT 80 open"}, task_id="t", agent="VULN")
+        bus.publish(
+            "command.end",
+            {"exit_code": 0, "status": "completed", "duration": 0.2},
+            task_id="t",
+            agent="VULN",
+        )
+        bus.close()
+        text = log.read_text(encoding="utf-8")
+        assert "$ nmap -sV x" in text
+        assert "PORT 80 open" in text
+        assert "exit=0" in text

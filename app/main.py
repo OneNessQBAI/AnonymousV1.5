@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from .bus import get_bus
 from .config import get_settings
 from .db import init_db
-from .routes import chat, commands, download, events, health, targets, tasks
+from .routes import chat, commands, events, files, health, targets, tasks, vnc, vm
 
 logger = logging.getLogger("anon15")
 
@@ -69,8 +69,11 @@ def create_app() -> FastAPI:
     app.include_router(commands.router)
     app.include_router(targets.router)
     app.include_router(tasks.router)
+    app.include_router(files.router)
+    app.include_router(files.desk_router)
     app.include_router(events.router)
-    app.include_router(download.router)
+    app.include_router(vnc.router)
+    app.include_router(vm.router)
 
     _mount_web(app, settings)
 
@@ -88,12 +91,22 @@ def create_app() -> FastAPI:
 
 
 def _mount_web(app: FastAPI, settings) -> None:
-    """Serve the built PWA when it exists."""
+    """Serve the built PWA and the VM screen when they exist."""
 
     dist = Path(settings.web_dist)
     if not dist.exists():
         logger.info("web bundle not built at %s; serving API only", dist)
         return
+
+    # The VM screen is noVNC's own static bundle.  It is mounted before the
+    # SPA catch-all so its files are served rather than answered with the
+    # application shell.
+    vnc_dir = Path(settings.vnc_web_dir)
+    if settings.vnc_enabled and vnc_dir.exists():
+        app.mount("/vnc", StaticFiles(directory=vnc_dir), name="vnc")
+        logger.info("vm screen served from %s", vnc_dir)
+    elif settings.vnc_enabled:
+        logger.info("noVNC not found at %s; the VM screen will report unavailable", vnc_dir)
 
     assets = dist / "assets"
     if assets.exists():

@@ -38,30 +38,86 @@ engagement, five specialists execute it, and every command is recorded.
 
 | Piece | What it is |
 | --- | --- |
-| **Hermes loop** | The tool-calling loop that drives every agent: up to 8 rounds, parallel tool calls, and prose coercion so a model that answers with a shell block still gets to run it. |
-| **Captain** | Plans the engagement, assigns each step to the specialist that fits it, and re-plans when a step comes back empty. |
+| **Mission salvo** | The default engine. The Captain fixes the shape of the engagement and the specialists fire a deterministic, target-scoped corpus of **1000 commands** (`MISSION_COMMAND_BUDGET`). Every command and every line of its output is streamed to the console as it runs. |
+| **Hermes loop** | The model-driven tool-calling loop, kept for experiments (`MISSION_MODE=hermes`): parallel tool calls and prose coercion so a model that answers with a shell block still gets to run it. |
+| **Captain** | Plans the engagement, assigns each step to the specialist that fits it, narrates while the mission runs, and answers the operator from mission state. |
 | **Five specialists** | `VULN` (enumeration and CVE mapping), `EXPLOIT` (proof of concept), `PEN` (credentials and privilege), `CODING` (scripts and payloads), `WEBAPP` (routes, injection, auth). |
 | **Dedup engine** | Normalizes a command, hashes it, and skips an operation that has already run in the same scope - returning the cached result instead. A retry must *mutate* the command. |
 | **Executor** | Runs commands in a per-task working directory, streams stdout/stderr line by line, injects non-interactive flags so nothing ever waits on a prompt, and kills the whole process group on cancel. |
 | **Tool corpus** | 284 binaries across 15 categories, installed from Kali. `install-tools.sh --verify` asserts at least 160 are present. |
-| **PWA** | Terminal-futurist console: live transcript, agent ribbon, collapsible plan, matrix rain. Installable, and shippable as an Android app through a Bubblewrap TWA. |
+| **VM screen** | Xvfb + x11vnc inside the container, noVNC served at `/vnc` and proxied over the platform's own websocket. A terminal tails the mission's console log, so the same commands appear inside a real Kali session. |
+| **PWA** | Terminal-futurist console: live transcript, agent ribbon, collapsible plan, VM screen and matrix rain. Installable from the browser. |
+
+---
+
+## Missions
+
+A mission is a sweep, not a conversation. With `MISSION_MODE=salvo` (the
+default) the Captain decides *what* to establish and the specialists fire the
+whole corpus:
+
+- The command list is **built from the engagement scope**, so every command
+  names the target. It does not depend on the model and cannot come back
+  short.
+- The default budget is `MISSION_COMMAND_BUDGET=1000`. The salvo is drawn
+  round-robin across `VULN`, `EXPLOIT`, `PEN`, `CODING` and `WEBAPP`, so every
+  specialist has real work and the early evidence covers every phase.
+- Commands run on `SALVO_CONCURRENCY` lanes, each bounded by
+  `SALVO_COMMAND_TIMEOUT`; the whole mission is bounded by
+  `SALVO_TIME_BUDGET`. A wedged request costs one slot for a few seconds
+  instead of freezing the mission.
+- `command.start`, `command.output` and `command.end` events stream to the
+  console, and the same lines are mirrored to `EVENT_LOG_PATH` for the VM's
+  terminal. `EVENT_HISTORY` is large enough that a reload replays the whole
+  engagement.
+- `GET /api/tasks/{id}/transcript` returns the record: every command with the
+  tail of its recorded output, for a page that reloaded or an operator who
+  wants the transcript without a websocket.
+
+`MISSION_MODE=hermes` keeps the older model-driven tool loop described under
+[The agent loop](#the-agent-loop), for experiments with a larger model.
 
 ---
 
 ## Quick start
 
-### Docker (recommended)
+### One command
+
+The installer provisions everything the platform needs - Docker, Python,
+Ollama and the model - builds the image and launches it:
 
 ```bash
 git clone https://github.com/OneNessQBAI/AnonymousV1.5.git
 cd AnonymousV1.5
+
+./scripts/install.sh            # Linux and macOS
+```
+
+```powershell
+git clone https://github.com/OneNessQBAI/AnonymousV1.5.git
+cd AnonymousV1.5
+.\scripts\install.ps1            # Windows
+```
+
+Either script is idempotent: whatever is already installed is left alone.
+It ends by opening the console at <http://127.0.0.1:8000>.
+
+| Flag | Effect |
+| --- | --- |
+| `--skip-image` / `-SkipImage` | Use the image that is already built |
+| `--no-browser` / `-NoBrowser` | Do not open a browser |
+| `--skip-model` / `-SkipModel` | Do not download the model |
+
+### Docker (recommended)
+
+```bash
 docker compose up -d --build
 open http://127.0.0.1:8000
 ```
 
-The image is Kali-based, carries the whole tool corpus and runs Ollama
-alongside the API. The first build is slow (it installs 280+ tools); after
-that the layer is cached.
+The image is Kali-based, carries the whole tool corpus, builds the PWA and
+runs Ollama alongside the API. The first build is slow (it installs 280+
+tools); after that the layer is cached.
 
 ### Local development
 
@@ -113,15 +169,16 @@ app/
   security/authz.py  advisory authorization records and badges
   tools/             the tool corpus and the manifest
   orchestrator/
-    hermes.py        the tool-calling loop
+    hermes.py        the tool-calling loop (MISSION_MODE=hermes)
+    salvo.py         the mission corpus, runner and finding rules
     captain.py       plan, dispatch, re-plan
     agents.py        the five specialists
     dedup.py         normalization, hashing, per-target locks
-  routes/            chat, commands, targets, tasks, events, download
+  routes/            chat, commands, targets, tasks, events, vnc
 docker/
-  Dockerfile         kali-rolling + ollama + the platform
+  Dockerfile         kali-rolling + ollama + noVNC + the platform
   install-tools.sh   the corpus installer and verifier
-  entrypoint.sh      serve / ollama / verify / shell
+  entrypoint.sh      serve / ollama / verify / shell, and the VM display
 web/                 the Next.js PWA
 tests/               the test-suite
 ```
@@ -178,6 +235,7 @@ the same time.
 | `POST` | `/api/chat` | Start an engagement |
 | `GET` | `/api/tasks` · `/api/tasks/{id}` | Task state, plan and transcript |
 | `GET` | `/api/tasks/{id}/logs` | The agent transcript on its own |
+| `GET` | `/api/tasks/{id}/transcript` | Every command with the tail of its output |
 | `POST` | `/api/commands` | Run a command directly |
 | `GET` | `/api/commands` | Command history |
 | `GET` | `/api/commands/operations` | The dedup registry |
@@ -185,8 +243,9 @@ the same time.
 | `GET`/`POST`/`DELETE` | `/api/targets` | The target registry |
 | `WS` | `/api/events?cursor=N` | The live event stream |
 | `GET` | `/api/events/recent` | Buffered events |
-| `GET` | `/download/apk` | The TWA build |
-| `GET` | `/.well-known/assetlinks.json` | Digital Asset Links |
+| `GET` | `/api/vnc` | VM screen availability |
+| `WS` | `/api/vnc/ws` | The noVNC websocket proxy |
+| `GET` | `/vnc/vnc.html` | The noVNC viewer |
 
 The event stream is replayable: a client reconnects with the last sequence
 number it saw and receives everything it missed before the live feed
@@ -201,21 +260,18 @@ make icons       # regenerate the PWA icons
 make web-build   # build web/out
 ```
 
+The side panel has two tabs: the plan and the **VM screen**. The VM tab
+embeds noVNC's viewer and connects to `/api/vnc/ws`; the container's `xterm`
+tails `EVENT_LOG_PATH`, so the commands streaming into the transcript also
+appear in the Kali session. The transcript appends in animation-frame batches
+and uses `content-visibility` for old lines, so a thousand-command mission
+stays scrollable.
+
 The FastAPI process serves the bundle when `web/out` exists, so the console
-and the API share an origin - which is what the TWA and the service worker
-both want.
-
-**Android.** The PWA is wrapped as an app with Bubblewrap:
-
-```bash
-export ASSETLINKS_ORIGIN=https://your-host
-export ANDROID_SHA256=<the signing certificate fingerprint>
-make apk
-```
-
-The APK lands in `artifacts/AnonymousV1.5.apk` and is served at
-`/download/apk`. The asset links are generated from the same values, so
-the app and the site agree.
+and the API share an origin - which is what the service worker wants. The
+console is installable from the browser: it is a standard PWA with a
+manifest, icons and a service worker, and the browser offers the install
+prompt once the page has settled.
 
 ---
 
@@ -230,6 +286,15 @@ Everything is environment driven; see [`.env.example`](.env.example).
 | `MAX_TOOL_ROUNDS` | `8` | Rounds per agent |
 | `MAX_PARALLEL_TOOL_CALLS` | `4` | Concurrent tool calls in a round |
 | `MAX_PARALLEL_AGENTS` | `3` | Concurrent specialists |
+| `MISSION_MODE` | `salvo` | `salvo` fires the command corpus; `hermes` uses the model loop |
+| `MISSION_COMMAND_BUDGET` | `1000` | Commands one mission fires |
+| `SALVO_CONCURRENCY` | `8` | Concurrent mission commands |
+| `SALVO_COMMAND_TIMEOUT` | `20` | Ceiling on one mission command, in seconds |
+| `SALVO_TIME_BUDGET` | `1800` | Ceiling on the whole mission, in seconds |
+| `EVENT_HISTORY` | `50000` | Events kept so a reload can replay the mission |
+| `EVENT_LOG_PATH` | `<WORK_ROOT>/console.log` | Console mirror tailed by the VM |
+| `VNC_ENABLED` | `1` | Serve noVNC and start the display |
+| `VNC_PORT` | `5900` | x11vnc port, bound to loopback |
 | `WORK_ROOT` | `data/work` | Where task directories live |
 | `DB_PATH` | `data/anonymous_v15.db` | The SQLite database |
 | `COMMAND_TIMEOUT` | `3600` | Ceiling on a single command, in seconds |
@@ -261,7 +326,10 @@ make test
 The suite covers the deduplication normalizer and registry, the event bus
 and its replay, the executor (streaming, timeouts, injection, process
 groups), the Hermes loop (tool dispatch, prose coercion, dedup skipping),
-the Captain (planning, fallback, reassignment) and the HTTP API.
+the salvo (scope parsing, an exact and unique 1000-command budget, finding
+rules, the concurrent runner and the Captain's mission), the Captain
+(planning, fallback, reassignment) and the HTTP API, including the transcript
+and VM-screen endpoints.
 
 ---
 
