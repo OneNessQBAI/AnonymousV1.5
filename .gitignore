@@ -33,6 +33,7 @@ artifacts/
 # Local build logs
 build.log
 *.build.log
+*.err.log
 
 # Environment
 .env

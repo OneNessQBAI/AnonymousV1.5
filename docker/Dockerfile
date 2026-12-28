@@ -72,9 +72,16 @@ WORKDIR /opt/anon15
 # The VM screen.  Xvfb is the display, x11vnc publishes it, noVNC serves the
 # browser viewer and openbox gives the screen a window manager.  This layer is
 # in the runtime stage on purpose: the tool corpus above stays cached.
+#
+# tini is the container's init.  The API replaces the shell as PID 1 when it
+# starts, and a process that is PID 1 has to reap the orphans its children
+# leave behind: the X server, the VNC server and the window manager are
+# started and stopped as the display is rebuilt, and every one of them that
+# is not reaped stays in the process table as a zombie for the life of the
+# container.
 RUN apt-get update -qq && \
     apt-get install -y --no-install-recommends \
-        xvfb x11vnc x11-utils novnc openbox xterm && \
+        xvfb x11vnc x11-utils novnc openbox xterm tini && \
     rm -rf /var/lib/apt/lists/*
 
 # Kali rolling ships Python 3.14 as its default interpreter, but the pinned
@@ -161,5 +168,8 @@ EXPOSE 8000 11434
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=5 \
     CMD curl -fsS http://127.0.0.1:8000/health || exit 1
 
-ENTRYPOINT ["/usr/local/bin/anon15-entrypoint"]
+# tini is PID 1 and reaps the orphans the display leaves behind.  The entry
+# point replaces itself with the API, so without an init every stopped X
+# client would stay in the process table as a zombie.
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/anon15-entrypoint"]
 CMD ["serve"]

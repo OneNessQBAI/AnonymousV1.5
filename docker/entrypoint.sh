@@ -10,6 +10,48 @@ set -euo pipefail
 
 log() { printf '\033[00;32m[anon15]\033[0m %s\n' "$*"; }
 
+# True when a process matching a pattern is running.
+#
+# A process that has exited but has not been reaped is still in the process
+# table, and pgrep still matches it.  That matters twice over here: a restart
+# that waits for such a process waits for its whole timeout every time, and a
+# check that asks whether the VNC server is running is told that a server
+# that died hours ago is still serving the screen.  The state of the process
+# is asked for as well, and a zombie is not running.
+process_running() {
+    local pattern="$1"
+    local pid state
+    for pid in $(pgrep -f "$pattern" 2>/dev/null); do
+        state="$(ps -o stat= -p "$pid" 2>/dev/null | tr -d '[:space:]' || true)"
+        [[ -n "$state" ]] || continue
+        case "$state" in
+            Z*) continue ;;
+        esac
+        return 0
+    done
+    return 1
+}
+
+# Wait for the processes matching a pattern to be gone.
+#
+# A server that is asked to stop does not stop on the spot, and a new one
+# started too early finds the old one's lock still in place: Xvfb then
+# refuses to start with "server is already active for display 1" and the
+# display never comes up.  The wait is what makes the restart deterministic.
+wait_for_exit() {
+    local pattern="$1"
+    local seconds="${2:-5}"
+    local waited=0
+    while process_running "$pattern"; do
+        if (( waited >= seconds * 10 )); then
+            return 1
+        fi
+        sleep 0.1
+        waited=$((waited + 1))
+    done
+    return 0
+}
+
 pull_model() {
     local model="${OLLAMA_MODEL:-hf.co/Null-Guard/Qwen3-0.6B-Uncensored-GGUF:Q4_K_M}"
     log "pulling model ${model}"
@@ -58,11 +100,16 @@ start_ollama() {
         # The model is fetched in the background so the API - and therefore the
         # console - is reachable while the download runs.  The agent loop
         # reports a transport error until the model lands.
+        #
+        # The background work is put in a subshell of its own so that it is
+        # left to the init: the API replaces this shell, and a child of the
+        # API that finishes is never reaped and stays in the process table
+        # as a zombie.
         if model_present; then
             log "the model is already present"
-            ( warm_model || true ) &
+            ( ( warm_model || true ) & )
         else
-            ( pull_model && warm_model || true ) &
+            ( ( pull_model && warm_model || true ) & )
         fi
     fi
 }
@@ -82,7 +129,15 @@ start_ollama() {
 # operator is left looking at a black screen even though the display is
 # perfectly alive.
 wm_is_ready() {
-    xprop -root -notype _NET_SUPPORTING_WM_CHECK 2>/dev/null | grep -q 'window id'
+    local display="$1"
+    local check
+    check="$(xprop -display "$display" -root -notype _NET_SUPPORTING_WM_CHECK 2>/dev/null \
+        | awk '/window id/ { print $NF; exit }')"
+    [[ -n "$check" ]] || return 1
+    # The announcement outlives the manager: the property stays on the root
+    # after the manager has died.  The check window itself is asked for, and
+    # a manager that is gone took its window with it.
+    xwininfo -display "$display" -id "$check" >/dev/null 2>&1
 }
 
 # A window manager that has died stays in the process table as a zombie,
@@ -94,7 +149,15 @@ wm_is_ready() {
 # otherwise match this check itself and kill it half way through.
 wm_is_running() {
     ps -eo stat=,comm= 2>/dev/null \
-        | awk '$2 ~ /^op.nbox$/ && $1 !~ /^Z/ { found = 1 } END { exit !found }'
+        | awk '$1 !~ /^Z/ && $2 == "openbox" { found = 1 } END { exit !found }'
+}
+
+# The VNC server is a process, not a port.  A port that is still bound by a
+# server on its way out answers a connection, and the platform would then
+# believe the screen is served when nothing is listening on it.
+vnc_is_running() {
+    local rfb_port="$1"
+    process_running "x11vnc .*-rfbport ${rfb_port}"
 }
 
 # Put the windows back on the screen with the platform's own repair.  A
@@ -147,9 +210,16 @@ start_window_manager() {
         return 0
     fi
     log "starting the window manager on ${display}"
-    ( DISPLAY="$display" openbox >>"$vm_log" 2>&1 & )
+    # A window manager that has died leaves its announcement on the root
+    # window, and a new one refuses to start while that announcement is
+    # there: "a window manager is already running on screen 0".  The stale
+    # announcement is taken off the root, and the new manager is told to
+    # replace whatever is there, so a manager that is wedged is taken over
+    # rather than fought with.
+    xprop -display "$display" -root -remove _NET_SUPPORTING_WM_CHECK >/dev/null 2>&1 || true
+    ( DISPLAY="$display" openbox --replace >>"$vm_log" 2>&1 & )
     for _ in $(seq 1 75); do
-        if wm_is_ready; then
+        if wm_is_ready "$display"; then
             log "the window manager is managing ${display}"
             return 0
         fi
@@ -165,6 +235,11 @@ start_window_manager() {
 # windows it was holding withdrawn and the screen black, so the manager is
 # started again and the windows are put back.
 #
+# The VNC server is watched too.  It is the process the browser actually
+# talks to, and it is the one that dies on its own: the display can be
+# perfectly alive with a server on it that is no longer listening, and the
+# operator is then left with a frame that never connects and no explanation.
+#
 # The supervisor is the last line of defence for the screen, so nothing in it
 # is allowed to end it: every command is allowed to fail and the loop goes
 # on.  It also watches the screen itself, because a manager that is running
@@ -173,6 +248,7 @@ start_window_manager() {
 watch_window_manager() {
     local display="$1"
     local vm_log="$2"
+    local rfb_port="${VNC_PORT:-5900}"
     set +e
     while true; do
         sleep 5
@@ -183,7 +259,44 @@ watch_window_manager() {
         else
             put_windows_back "$display" "$vm_log" 1 0.1
         fi
+        if ! vnc_is_running "$rfb_port"; then
+            log "the vnc server is gone; starting it again"
+            start_vnc "$display" "$rfb_port" "$vm_log" || true
+        fi
     done
+}
+
+# Start the VNC server and wait for it to listen.
+#
+# The server is the process the browser talks to.  It is started on its own
+# so that the supervisor can start it again when it dies, and it is waited
+# for so that the caller knows whether the screen is being served.
+start_vnc() {
+    local display="$1"
+    local rfb_port="$2"
+    local vm_log="$3"
+    # The server is put in a session of its own and left to the init.  A
+    # process that stays a child of the API is still its child when it dies,
+    # and the API does not reap it, so a server that has been stopped stays
+    # in the process table as a zombie and is mistaken for a running one.
+    setsid --fork x11vnc -display "$display" -forever -shared -nopw -rfbport "$rfb_port" \
+        -localhost -quiet >>"$vm_log" 2>&1 &
+    local vnc_ready=0
+    for _ in $(seq 1 50); do
+        if (exec 3<>/dev/tcp/127.0.0.1/"${rfb_port}") >/dev/null 2>&1; then
+            vnc_ready=1
+            break
+        fi
+        sleep 0.2
+    done
+    if [[ "$vnc_ready" == "1" ]]; then
+        log "the vnc server is answering on ${rfb_port}"
+        return 0
+    fi
+    log "the vnc server did not come up; see ${vm_log}"
+    printf '[%s] x11vnc did not listen on %s\n' \
+        "$(date -u +%H:%M:%SZ)" "$rfb_port" >>"$vm_log"
+    return 1
 }
 
 start_display() {
@@ -231,20 +344,26 @@ start_display() {
         # already active").  The display has just been probed and found dead,
         # so the stale files belong to a server that no longer exists.
         local display_number="${display#:}"
-        if ! pgrep -f "Xvfb ${display} " >/dev/null 2>&1; then
+        if ! process_running "Xvfb ${display} "; then
             rm -f "/tmp/.X${display_number}-lock" "/tmp/.X11-unix/X${display_number}"
         fi
         log "starting the vm screen on ${display} (vnc ${rfb_port})"
-        Xvfb "$display" -screen 0 "$geometry" -nolisten tcp -ac -noreset \
+        # The X server is put in a session of its own and left to the init,
+        # for the same reason the VNC server is: a child of the API that dies
+        # is never reaped and stays in the process table as a zombie.
+        setsid --fork Xvfb "$display" -screen 0 "$geometry" -nolisten tcp -ac -noreset \
             >>"$vm_log" 2>&1 &
-        local xvfb_pid=$!
         local ready=0
+        local seen=0
         for _ in $(seq 1 50); do
             if xdpyinfo -display "$display" >/dev/null 2>&1; then
                 ready=1
                 break
             fi
-            if ! kill -0 "$xvfb_pid" 2>/dev/null; then
+            if process_running "Xvfb ${display} "; then
+                seen=1
+            elif (( seen == 1 )); then
+                # The server was there and is gone, so it will not come up.
                 break
             fi
             sleep 0.2
@@ -258,28 +377,12 @@ start_display() {
         log "the vm display is answering on ${display}"
     fi
 
-    if ! (exec 3<>/dev/tcp/127.0.0.1/"${rfb_port}") >/dev/null 2>&1; then
-        x11vnc -display "$display" -forever -shared -nopw -rfbport "$rfb_port" \
-            -localhost -quiet >>"$vm_log" 2>&1 &
-        local vnc_pid=$!
-        local vnc_ready=0
-        for _ in $(seq 1 50); do
-            if (exec 3<>/dev/tcp/127.0.0.1/"${rfb_port}") >/dev/null 2>&1; then
-                vnc_ready=1
-                break
-            fi
-            if ! kill -0 "$vnc_pid" 2>/dev/null; then
-                break
-            fi
-            sleep 0.2
-        done
-        if [[ "$vnc_ready" == "1" ]]; then
-            log "the vnc server is answering on ${rfb_port}"
-        else
-            log "the vnc server did not come up; see ${vm_log}"
-            printf '[%s] x11vnc did not listen on %s\n' \
-                "$(date -u +%H:%M:%SZ)" "$rfb_port" >>"$vm_log"
-        fi
+    # The VNC server is started when it is not running.  The port is not
+    # asked about: a server that is on its way out still answers a
+    # connection, and the platform would then report a screen that is not
+    # being served.
+    if ! vnc_is_running "$rfb_port"; then
+        start_vnc "$display" "$rfb_port" "$vm_log" || true
     fi
 
     if command -v openbox >/dev/null 2>&1; then
@@ -292,19 +395,19 @@ start_display() {
         # the windows it was holding withdrawn and the screen black.  The
         # supervisor is given a session of its own, so that a signal aimed
         # at the service does not stop it.
-        setsid bash "$0" watch "$display" "$vm_log" >>"$vm_log" 2>&1 &
+        setsid --fork bash "$0" watch "$display" "$vm_log" >>"$vm_log" 2>&1 &
     fi
 
     if command -v xterm >/dev/null 2>&1; then
         # One window tails the console mirror; the other is a shell on the
         # same display, so the operator can type inside the VM.
-        if ! pgrep -f "xterm -T anon15 mission feed" >/dev/null 2>&1; then
+        if ! process_running "xterm -T anon15 mission feed"; then
             ( DISPLAY="$display" xterm -T "anon15 mission feed" \
                 -fa Monospace -fs 10 -bg black -fg "#00ff9c" \
                 -geometry 150x40+8+8 -e tail -n +1 -F "$feed" \
                 >>"$vm_log" 2>&1 & )
         fi
-        if ! pgrep -f "xterm -T anon15 shell" >/dev/null 2>&1; then
+        if ! process_running "xterm -T anon15 shell"; then
             ( DISPLAY="$display" xterm -T "anon15 shell" \
                 -fa Monospace -fs 10 -bg black -fg "#00d4ff" \
                 -geometry 130x24+8+560 -e bash -l \
@@ -312,7 +415,7 @@ start_display() {
         fi
         local feed_open=0
         for _ in $(seq 1 15); do
-            if pgrep -f "xterm -T anon15 mission feed" >/dev/null 2>&1; then
+            if process_running "xterm -T anon15 mission feed"; then
                 feed_open=1
                 break
             fi
@@ -370,6 +473,7 @@ restart_display() {
     # would start another one while the display is being rebuilt, and two
     # window managers on one display fight over the same windows.
     pkill -f "anon15-entrypoint watch" 2>/dev/null || true
+    wait_for_exit "anon15-entrypoint watch" 5 || true
 
     # The clients go first and the server they talk to goes last: a client
     # that is killed after its server has gone leaves a stale lock behind.
@@ -378,10 +482,25 @@ restart_display() {
     pkill -x openbox 2>/dev/null || true
     pkill -x Xvfb 2>/dev/null || true
 
+    # The processes are waited for.  A server that is asked to stop does not
+    # stop on the spot, and a new one started too early finds the old one's
+    # lock still in place: Xvfb then refuses to start with "server is
+    # already active" and the display never comes up.
+    wait_for_exit "xterm -T anon15" 5 || true
+    wait_for_exit "x11vnc .*-rfbport ${rfb_port}" 5 || true
+    wait_for_exit "openbox" 5 || true
+    wait_for_exit "Xvfb" 5 || true
+
     # The X server is gone, so the lock and the socket it left behind
     # belong to a server that no longer exists and would stop a new one
     # from starting.
     rm -f "/tmp/.X${display_number}-lock" "/tmp/.X11-unix/X${display_number}"
+
+    # The announcement of a window manager that is gone is taken off the
+    # root window.  It outlives the manager itself, and a new manager
+    # refuses to start while it is there: "a window manager is already
+    # running on screen 0".
+    xprop -display "$display" -root -remove _NET_SUPPORTING_WM_CHECK >/dev/null 2>&1 || true
 
     # The same code that starts the display at boot starts it here, so the
     # two paths cannot drift apart.
